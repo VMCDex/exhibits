@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit Builder</title>
+<style>
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --soft:#f7f8fa; --ink:#131a26; --muted:#5d6879; --faint:#8a94a3; --line:#e1e5ec;
+  --accent:#1d4ed8; --accent-ink:#ffffff; --accent-soft:#e8eefc;
+  --ok:#157347; --ok-bg:#e3f4ea; --warn:#946200; --warn-bg:#fcf0cf; --bad:#b3261e; --bad-bg:#fce8e6;
+  --side:#111827; --side-ink:#e5e9f0; --side-mute:#8b95a7; --side-line:#222c3d; --side-on:#1f2a3d;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --r:10px; --font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e131b; --panel:#161d28; --soft:#1a2230; --ink:#e8ecf3; --muted:#a3adbd; --faint:#7d8798; --line:#27313f;
+    --accent:#7aa2ff; --accent-ink:#0b1220; --accent-soft:#1b2a4a;
+    --ok:#62d391; --ok-bg:#14301f; --warn:#f0c15a; --warn-bg:#382d12; --bad:#ff958b; --bad-bg:#3a1b18;
+    --side:#0a0f17; --side-on:#172033; --side-line:#1a2332;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);height:100vh}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--side);color:var(--side-ink);padding:18px 14px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 6px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-style:normal;font-weight:700;font-size:13px}
+.brand b{font-size:15px;letter-spacing:.2px}
+.snav{display:flex;flex-direction:column;gap:2px}
+.snav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;color:var(--side-mute);font-weight:500;display:block}
+.snav button:hover{background:var(--side-on);color:var(--side-ink)}
+.snav button.on{background:var(--side-on);color:#fff}
+.slabel{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-mute);padding:6px 8px 0}
+.newcase{display:flex;gap:6px}
+.newcase input{flex:1;min-width:0;background:var(--side-on);border:1px solid var(--side-line);color:var(--side-ink);border-radius:8px;padding:7px 9px}
+.newcase input::placeholder{color:var(--side-mute)}
+.newcase button{all:unset;cursor:pointer;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:7px 11px;font-weight:600}
+#cases{display:flex;flex-direction:column;gap:2px;min-height:0}
+.case{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--side-ink)}
+.case .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case .cdel{all:unset;cursor:pointer;flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;opacity:0;color:inherit;font-size:13px}
+.case:hover .cdel,.case .cdel:focus-visible{opacity:.75} .case .cdel:hover{opacity:1;background:rgba(255,80,80,.28)}
+@media (hover:none){.case .cdel{opacity:.6}}
+.helpbtn{all:unset;cursor:pointer;border:1px solid var(--side-line);border-radius:8px;padding:3px 10px;font-weight:700;font-size:12px;color:var(--side-ink)}
+.helpbtn:hover{background:var(--side-on)}
+.sfrow{display:flex;gap:8px;align-items:center}
+.case:hover{background:var(--side-on)} .case.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.sfoot{margin-top:auto;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--side-line);padding-top:12px;font-size:12px;color:var(--side-mute)}
+.sfoot a{color:var(--side-ink)}
+.lang{display:inline-flex;border:1px solid var(--side-line);border-radius:8px;overflow:hidden;align-self:flex-start}
+.lang button{all:unset;cursor:pointer;padding:3px 10px;color:var(--side-mute);font-size:12px;font-weight:600}
+.lang button.on{background:var(--side-on);color:#fff}
+
+/* ---------- generic ---------- */
+main{min-width:0;overflow:auto;display:flex;flex-direction:column}
+.page{padding:22px 28px;max-width:1100px;width:100%}
+.btn,button.b{border:1px solid var(--line);background:var(--panel);padding:7px 13px;border-radius:8px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;line-height:1.3}
+.btn:hover,button.b:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary,button.b.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover,button.b.primary:hover{filter:brightness(1.08);color:var(--accent-ink)}
+button.b.sm,.btn.sm{padding:3px 9px;font-size:12px;border-radius:7px}
+button.b.danger:hover{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=password],input[type=search],select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--ink);min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .sm{font-size:12px}
+.pill{display:inline-flex;align-items:center;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.n{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin:0 0 16px}
+.card>h2{font-size:14px;margin:0;padding:12px 16px;border-bottom:1px solid var(--line)}
+.row{padding:11px 16px;border-bottom:1px solid var(--line)} .row:last-child{border-bottom:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px auto 0;max-width:420px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+#msg{position:fixed;right:18px;bottom:18px;background:var(--ink);color:var(--bg);padding:10px 15px;border-radius:10px;display:none;max-width:420px;box-shadow:var(--shadow);z-index:20}
+
+/* ---------- case workspace ---------- */
+.case-wrap{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
+.top{padding:16px 22px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{margin:0;font-size:19px;letter-spacing:-.2px}
+.top .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kpi{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--soft);min-width:92px}
+.kpi b{display:block;font-size:18px;line-height:1.2;letter-spacing:-.3px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi:hover{border-color:var(--accent)} .kpi.on{border-color:var(--accent);background:var(--accent-soft)}
+.kpi.bad b{color:var(--bad)} .kpi.warn b{color:var(--warn)}
+.work{flex:1 1 0;min-height:540px;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(270px,340px) minmax(320px,1fr) minmax(300px,1.1fr)}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel)}
+.pane:last-child{border-right:0}
+.pane.detail{background:var(--bg)}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px 6px;font-weight:600;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--accent);border-color:var(--accent)}
+.tabs button em{font-style:normal;font-weight:600;font-size:11px;background:var(--soft);border:1px solid var(--line);padding:0 6px;border-radius:99px;margin-left:4px;color:var(--muted)}
+.tools{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.tools input{width:100%}
+.chipbar{display:flex;flex-wrap:wrap;gap:5px}
+.fchip{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.fchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.list{flex:1;min-height:0;overflow-y:auto;padding:6px}
+.hint{font-size:11.5px;color:var(--faint);padding:7px 12px;border-top:1px solid var(--line)}
+.sec{display:flex;gap:6px;align-items:center;padding:8px 8px 6px;margin-top:6px;font-weight:700;cursor:pointer;border-radius:8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.sec:hover{background:var(--soft)} .sec .car{width:12px;transition:transform .15s} .sec.shut .car{transform:rotate(-90deg)}
+.sec .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.nrow:hover{background:var(--soft)} .nrow.sel{background:var(--accent-soft);border-color:var(--accent)}
+.nrow .id{font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
+.nrow .ti{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.nrow.sel .ti{color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
+.dot.ok{background:var(--ok)} .dot.confirm{background:#e0a100} .dot.problem,.dot.missing{background:var(--bad)} .dot.previous,.dot.reference{background:var(--faint)}
+.cnt{font-size:11px;color:var(--faint);min-width:14px;text-align:right}
+.urow{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.urow:hover{background:var(--soft)} .urow.sel{background:var(--accent-soft);border-color:var(--accent)}
+.urow .n{font-weight:600;word-break:break-word} .urow .d{font-size:12px;color:var(--faint);word-break:break-word}
+.more{display:block;width:100%;margin:8px 0;text-align:center}
+.grp{margin:2px 0 8px}
+.grp>.gh{display:flex;gap:8px;align-items:center;padding:8px;cursor:pointer;border-radius:8px;font-weight:600}
+.grp>.gh:hover{background:var(--soft)}
+.find{padding:7px 8px 7px 14px;border-left:3px solid var(--line);margin:3px 0 3px 8px;font-size:13px;cursor:pointer;border-radius:0 6px 6px 0;overflow-wrap:anywhere}
+.find:hover{background:var(--soft)} .find.critical{border-left-color:var(--bad)} .find.warning{border-left-color:#e0a100}
+
+/* detail */
+.dscroll{flex:1;min-height:0;overflow-y:auto;padding:18px 20px}
+.dh{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.dh .big{font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.dh .ttl{flex:1;min-width:200px;font-size:15px;font-weight:600}
+.issue{display:flex;gap:8px;margin-top:8px;padding:8px 11px;border-radius:9px;background:var(--bad-bg);color:var(--bad);font-size:13px}
+.note{display:flex;gap:8px;margin-top:8px;padding:8px 11px;border-radius:9px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-top:12px;cursor:pointer;box-shadow:var(--shadow)}
+.fcard.dragging{opacity:.45}
+.fcard.over{border-color:var(--accent);border-style:dashed}
+.fcard .grip{cursor:grab;color:var(--faint);user-select:none;margin-right:6px}
+.fcard .mvb{display:inline-flex;gap:3px;float:right}
+.fcard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fcard .fn{font-weight:650;word-break:break-word}
+.fcard .fd{font-size:12px;color:var(--faint);word-break:break-word}
+.fcard .why{font-size:12.5px;color:var(--muted);margin-top:6px}
+.fcard .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.place{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.place input{width:130px}
+.section-h{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:700;margin:20px 0 0}
+
+/* preview */
+.vhead{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);min-height:47px}
+.vhead .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.vbody{flex:1;min-height:0;overflow:auto;background:var(--soft);padding:14px;text-align:center}
+.vbody img{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);border-radius:3px}
+.vbody .ph{margin-top:60px;color:var(--faint)}
+.mtabs{display:none}
+
+@media (max-width:1180px){
+  .work{grid-template-columns:minmax(250px,300px) minmax(0,1fr)}
+  .pane.view{display:none} .work.showview .pane.view{display:flex;position:fixed;inset:0;z-index:15}
+  .work.showview .pane.view .vhead .closev{display:inline-flex}
+}
+.closev{display:none}
+.urow{display:flex;gap:8px;align-items:flex-start} .urow .ub{flex:1;min-width:0}
+.ugh{display:flex;gap:6px;align-items:center;padding:7px 6px;margin-top:6px;font-weight:650;font-size:12.5px;cursor:pointer;border-radius:8px;color:var(--muted);background:var(--soft)}
+.ugh .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ugh em{font-style:normal;font-size:11px;color:var(--faint)}
+.ugh .car{width:12px;transition:transform .15s} .ugh .car.shut{transform:rotate(-90deg)}
+.upick,.ugc{margin-top:3px;flex:none;width:15px;height:15px;accent-color:var(--accent)}
+.pickbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)} .pickbar input{width:120px}
+/* choice of an exhibit: the list always opens under the field */
+.cb{position:relative;display:inline-block}
+#cbl{position:fixed;z-index:60;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain}
+#cbl div{padding:6px 11px;cursor:pointer;display:flex;gap:9px;font-size:13px}
+#cbl div b{min-width:38px;font-variant-numeric:tabular-nums} #cbl div span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cbl div.on,#cbl div:hover{background:var(--accent-soft)} #cbl .none{color:var(--faint);cursor:default}
+/* help window */
+#help{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:24px 14px}
+body.modal-open{overflow:hidden}
+#help .hx{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;margin:-6px -10px 0 0;height:0}
+#help .hx button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);font-size:18px;line-height:1;transform:translateY(-4px)}
+#help .hb{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;padding:20px 24px}
+#help h2{margin:0 0 4px;font-size:19px} #help h3{margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+#help p,#help li{font-size:13.5px;margin:4px 0} #help ul{padding-left:20px;margin:4px 0} #help dt{font-weight:650;margin-top:6px} #help dd{margin:0 0 2px 0;color:var(--muted);font-size:13px}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr;height:auto;min-height:100vh}
+  .side{padding:12px 14px} #cases{max-height:120px;overflow:auto}
+  main{overflow:visible} .case-wrap{height:auto}
+  .top{padding:14px} .page{padding:14px}
+  .work{display:block}
+  .pane{border-right:0;border-bottom:1px solid var(--line);height:auto}
+  .mtabs{display:flex;position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+  .mtabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+  .mtabs button.on{color:var(--accent);border-color:var(--accent)}
+  .work[data-m="nav"] .pane.detail,.work[data-m="detail"] .pane.nav{display:none}
+  .list{max-height:none;overflow:visible} .dscroll{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><i>EB</i><b>Exhibit Builder</b></div>
+    <div id="userbox"></div>
+    <div id="nav" class="snav"></div>
+    <div id="newcase" class="newcase" style="display:none"><input id="newname" type="text"><label class="sm" style="display:flex;gap:5px;align-items:center;color:var(--side-mute)"><input id="newrfe" type="checkbox"><span id="newrfelbl"></span></label><button id="newbtn"></button></div>
+    <div class="slabel" id="caseslabel"></div>
+    <div id="cases"></div>
+    <div class="sfoot">
+      <div class="sfrow"><div class="lang" id="lang"><button data-l="ru">RU</button><button data-l="en">EN</button></div><button class="helpbtn" id="helpbtn">?</button></div>
+      <div id="localnote"></div>
+    </div>
+  </aside>
+  <main id="main"><div class="empty"></div></main>
+</div>
+<div id="msg" role="status"></div>
+<div id="cbl"></div>
+<div id="help" role="dialog" aria-modal="true" aria-label="Help"><div class="hb" id="helpbody"></div></div>
+<input id="f-list" type="file" accept=".txt,.docx,.pdf" hidden>
+<input id="f-dir" type="file" webkitdirectory multiple hidden>
+<input id="f-files" type="file" multiple hidden>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- languages ---------- */
+const I18N = {
+ en:{
+  cases:"Cases", users:"Users", audit:"Audit log", newcase:"New case, e.g. Ivanova, Anna O-1B", add:"Add", yourcases:"Your cases", nocases:"No cases yet",
+  localnote:"Local build: sign-in by password. Do not expose this server to a network.",
+  change_pw:"Change password", sign_out:"Sign out", sign_in:"Sign in", email:"E-mail", password:"Password",
+  no_users:"No users yet. In the terminal run:", choose_case:"Choose or create a case on the left.",
+  roles:{admin:"Administrator", lawyer:"Lawyer", case_director:"Case director", case_manager:"Case manager", translator:"Translator"},
+  exhibit_list:"Exhibit List…", docs_folder:"Documents folder…", add_files:"Add files…", access:"Access…", delete:"Delete", build:"Build package", read_only:"read only",
+  restricted_note:"Restricted case: visible only to administrators, lawyers and assigned people.",
+  k_exhibits:"exhibits", k_placed:"files placed", k_confirm:"to confirm", k_unplaced:"not placed", k_missing:"no document", k_critical:"critical issues",
+  tab_ex:"Exhibits", tab_un:"Not placed", tab_chk:"Checks", search_ex:"Search number or title…  ( / )", search_un:"Search file name…",
+  f_all:"All", f_confirm:"To confirm", f_missing:"No document", f_problem:"Problems", f_ok:"Ready",
+  hint_keys:"J / K — next / previous exhibit · C — confirm all in it · / — search",
+  no_match:"Nothing matches.", show_more:"Show more", files_n:"{n} file(s)",
+  s_ok:"ready", s_confirm:"confirm", s_problem:"fix needed", s_missing:"no document", s_previous:"previously submitted", s_reference:"cross-reference", s_heading:"section",
+  needs_tr:"needs translation", prev_as:"previously submitted as Exhibit {x}", xref_to:"Cross-reference to Exhibit {x}",
+  pick_ex:"Pick an exhibit on the left to see its documents.", pick_un:"Pick a file on the left to place it.",
+  no_doc_yet:"No document has been placed here yet.", go_unplaced:"Find it among the not placed files",
+  confirm:"Confirm", confirm_all:"Confirm all ({n})", leave_out:"Leave out", undo:"Undo", place_here:"Place into Exhibit {x}", place:"Place", move_to:"Move", move_ph:"Exhibit number",
+  role_original:"original", role_translation:"translation", role_certificate:"certificate", conf_high:"high", conf_medium:"medium", conf_low:"low", conf_label:"confidence",
+  section_files:"Documents in this exhibit", section_checks:"Checks for this exhibit", section_children:"Contents of this section",
+  pages_n:"{n} p.", why:"Why here", suggestion:"Suggestion: Exhibit {x}", unplaced_why:"Why it is not placed",
+  left_out:"Left out of the package", left_out_n:"Left out of the package ({n})", unplaced_n:"Not placed ({n})",
+  no_checks:"No problems found.", checks_n:"{n}",
+  sev_critical:"critical", sev_warning:"warning", sev_info:"info",
+  list_problems:"Problems in the Exhibit List itself",
+  reading:"Reading the documents…", reading_n:"{d} of {t} files", reading_start:"starting", reading_note:"Scans and photos are recognised one by one; the first time this can take a few minutes.",
+  upload_first:"Upload the Exhibit List (.docx, .pdf or .txt) and the client's documents.", uploaded_n:"{n} file(s) uploaded so far.",
+  view_title:"Preview", view_none:"Select a document to see it here.", view_wait:"The preview is not ready: the documents are still being read.", view_fail:"This file cannot be shown.", prev_page:"Previous", next_page:"Next", close:"Close",
+  m_nav:"List", m_detail:"Details", m_preview:"Preview",
+  saved:"Saved", done:"Done", uploading_list:"Uploading list…", uploaded_prog:"Uploaded {d} of {t} files…",
+  skipped_n:"{n} file(s) were not accepted (unsupported type).",
+  no_create:"Your role cannot create cases", building:"Building…", approve:"Approve", withdraw:"Withdraw approval", approved_by:"Approved by {n}", not_approved:"Not approved yet", approval_stale:"Changed after approval: approve again", approve_confirm:"Approve this arrangement? Any later change to files or their order withdraws the approval.", approve_needs:"Approval is possible when no critical problems or unconfirmed files remain", approved_ok:"Approved", approval_withdrawn:"Approval withdrawn", move_up:"Move up", move_down:"Move down", order_kind:"Originals, translations and certificates keep their order: move files within the same kind", drag_hint:"Drag the cards to change the order of the files",
+  rfe_case:"Response to RFE", rfe_badge:"RFE: numbers Exhibit RFE-1, RFE-2…", max_mb:"Parts of, MB", max_mb_hint:"Cut the package into files of at most this size, never inside an exhibit. Empty = one file", part_n:"Part {n}: pages {a}–{b}, {s} MB", exhibit_list_docx:"Exhibit List (Word)", oversized_w:"One exhibit is bigger than the limit and stands alone: {x}", numbering_w:"Numbers do not agree: {x}",
+  build_lost:"The build was interrupted (the server restarted or stopped). Press Build again.", build_pct:"Building… {p}%, about {m} left", build_pct0:"Building… {p}%, estimating time", draft_built:"DRAFT built: critical issues, unconfirmed files or no lawyer approval", final_built:"Final package built",
+  draft_w:"DRAFT (watermarked)", final:"Final", download_pdf:"Download PDF — {p} pages, {s} MB", qc_report:"QC report",
+  del_confirm:"Delete this case and all its files? This cannot be undone.", case_deleted:"Case deleted.",
+  who_sees:"Who can see this case", restricted_cb:"Restricted (hidden from everyone except administrators, lawyers and assigned people)", restricted_on:"Restricted case", restricted_off:"Not restricted", save:"Save",
+  cur_pw:"Current password:", new_pw:"New password (at least 12 characters):", pw_changed:"Password changed",
+  add_person:"Add a person", full_name:"Full name", init_pw:"Initial password (12+ characters)", inactive:"inactive", deactivate:"Deactivate", activate:"Activate", reset_pw:"Reset password", reset_pw_for:"New password for this person (12+ characters):",
+  all_cases:"All cases", verify:"Verify integrity", export_csv:"Export CSV", audit_note:"The log is append-only: entries cannot be changed or deleted, and every entry is chained to the previous one.",
+  chain_ok:"chain intact, {n} entries", chain_bad:"BROKEN at entry {n}", no_entries:"No entries.",
+  docs_ok:"Documents uploaded: {n} file(s).", list_next:"The case stays empty until you upload the Exhibit List: it says which exhibits to look for.", searchable:"searchable PDF", searchable_hint:"Recognise scans and photos and put their text into the PDF so it can be searched. The first build takes much longer; later builds reuse the result.", google_btn:"Sign in with Google", or_pw:"or with a password", err_google:"Google sign-in did not work. Try again.", err_not_registered:"This Google account is not added to the program. Ask an administrator to add your e-mail on the Users screen.", picked_n:"Selected: {n}", clear:"Clear", batch_done:"Done: {n} file(s)", del_case_t:"Delete this case", del_case_q:"Delete the case \"{n}\" with all its files? This cannot be undone.", help:"Help", no_exhibit:"no such exhibit",
+ },
+ ru:{
+  cases:"Дела", users:"Пользователи", audit:"Журнал действий", newcase:"Новое дело, напр. Ivanova, Anna O-1B", add:"Создать", yourcases:"Ваши дела", nocases:"Дел пока нет",
+  localnote:"Локальная версия: вход по паролю. Не открывайте этот сервер в сеть.",
+  change_pw:"Сменить пароль", sign_out:"Выйти", sign_in:"Войти", email:"Эл. почта", password:"Пароль",
+  no_users:"Пользователей ещё нет. В терминале выполните:", choose_case:"Выберите дело слева или создайте новое.",
+  roles:{admin:"Администратор", lawyer:"Юрист", case_director:"Руководитель дела", case_manager:"Менеджер дела", translator:"Переводчик"},
+  exhibit_list:"Список exhibit'ов…", docs_folder:"Папка с документами…", add_files:"Добавить файлы…", access:"Доступ…", delete:"Удалить", build:"Собрать пакет", read_only:"только чтение",
+  restricted_note:"Закрытое дело: видно только администраторам, юристам и назначенным людям.",
+  k_exhibits:"exhibit'ов", k_placed:"файлов размещено", k_confirm:"подтвердить", k_unplaced:"не размещено", k_missing:"нет документа", k_critical:"критичных проблем",
+  tab_ex:"Exhibit'ы", tab_un:"Не размещено", tab_chk:"Проверки", search_ex:"Поиск по номеру или названию…  ( / )", search_un:"Поиск по имени файла…",
+  f_all:"Все", f_confirm:"Подтвердить", f_missing:"Нет документа", f_problem:"Проблемы", f_ok:"Готово",
+  hint_keys:"J / K — следующий / предыдущий exhibit · C — подтвердить всё в нём · / — поиск",
+  no_match:"Ничего не найдено.", show_more:"Показать ещё", files_n:"файлов: {n}",
+  s_ok:"готово", s_confirm:"подтвердить", s_problem:"исправить", s_missing:"нет документа", s_previous:"подавался ранее", s_reference:"ссылка", s_heading:"раздел",
+  needs_tr:"нужен перевод", prev_as:"подавался ранее как Exhibit {x}", xref_to:"Ссылка на Exhibit {x}",
+  pick_ex:"Выберите exhibit слева, чтобы увидеть его документы.", pick_un:"Выберите файл слева, чтобы разместить его.",
+  no_doc_yet:"Документ сюда ещё не поставлен.", go_unplaced:"Найти среди неразмещённых файлов",
+  confirm:"Подтвердить", confirm_all:"Подтвердить все ({n})", leave_out:"Не включать", undo:"Вернуть", place_here:"Поставить в Exhibit {x}", place:"Поставить", move_to:"Перенести", move_ph:"Номер exhibit'а",
+  role_original:"оригинал", role_translation:"перевод", role_certificate:"сертификат", conf_high:"высокая", conf_medium:"средняя", conf_low:"низкая", conf_label:"уверенность",
+  section_files:"Документы в этом exhibit'е", section_checks:"Проверки по этому exhibit'у", section_children:"Состав раздела",
+  pages_n:"{n} стр.", why:"Почему здесь", suggestion:"Подсказка: Exhibit {x}", unplaced_why:"Почему не размещён",
+  left_out:"Исключено из пакета", left_out_n:"Исключено из пакета ({n})", unplaced_n:"Не размещено ({n})",
+  no_checks:"Проблем не найдено.", checks_n:"{n}",
+  sev_critical:"критично", sev_warning:"внимание", sev_info:"инфо",
+  list_problems:"Проблемы в самом списке exhibit'ов",
+  reading:"Читаю документы…", reading_n:"{d} из {t} файлов", reading_start:"начинаю", reading_note:"Сканы и фото распознаются по одному; в первый раз это может занять несколько минут.",
+  upload_first:"Загрузите список exhibit'ов (.docx, .pdf или .txt) и документы клиента.", uploaded_n:"Загружено файлов: {n}.",
+  view_title:"Просмотр", view_none:"Выберите документ, чтобы увидеть его здесь.", view_wait:"Просмотр пока недоступен: документы ещё читаются.", view_fail:"Этот файл нельзя показать.", prev_page:"Назад", next_page:"Вперёд", close:"Закрыть",
+  m_nav:"Список", m_detail:"Подробно", m_preview:"Просмотр",
+  saved:"Сохранено", done:"Готово", uploading_list:"Загружаю список…", uploaded_prog:"Загружено {d} из {t} файлов…",
+  skipped_n:"Не принято файлов: {n} (неподдерживаемый тип).",
+  no_create:"Ваша роль не позволяет создавать дела", building:"Собираю…", approve:"Утвердить", withdraw:"Снять утверждение", approved_by:"Утвердил: {n}", not_approved:"Не утверждено", approval_stale:"После утверждения что-то изменили: утвердите снова", approve_confirm:"Утвердить эту раскладку? Любое последующее изменение файлов или их порядка снимет утверждение.", approve_needs:"Утвердить можно, когда не осталось критичных проблем и неподтверждённых файлов", approved_ok:"Утверждено", approval_withdrawn:"Утверждение снято", move_up:"Выше", move_down:"Ниже", order_kind:"Оригиналы, переводы и сертификаты сохраняют свой порядок: переставляйте файлы внутри одного вида", drag_hint:"Перетаскивайте карточки, чтобы поменять порядок файлов",
+  rfe_case:"Ответ на RFE", rfe_badge:"RFE: номера Exhibit RFE-1, RFE-2…", max_mb:"Части по, МБ", max_mb_hint:"Разбить пакет на файлы не больше этого размера, не разрывая exhibit. Пусто = один файл", part_n:"Часть {n}: стр. {a}–{b}, {s} МБ", exhibit_list_docx:"Список exhibit'ов (Word)", oversized_w:"Один exhibit больше лимита и идёт отдельным файлом: {x}", numbering_w:"Номера не совпадают: {x}",
+  build_lost:"Сборка прервалась (сервер перезапускался или остановился). Нажмите «Собрать пакет» ещё раз.", build_pct:"Собираю… {p}%, осталось примерно {m}", build_pct0:"Собираю… {p}%, считаю оставшееся время", draft_built:"Собран ЧЕРНОВИК: остались критичные проблемы, неподтверждённые файлы или нет утверждения адвоката", final_built:"Итоговый пакет собран",
+  draft_w:"ЧЕРНОВИК (с водяным знаком)", final:"Итоговый", download_pdf:"Скачать PDF — {p} стр., {s} МБ", qc_report:"Отчёт проверки",
+  del_confirm:"Удалить это дело со всеми файлами? Отменить нельзя.", case_deleted:"Дело удалено.",
+  who_sees:"Кто видит это дело", restricted_cb:"Закрытое (скрыто от всех, кроме администраторов, юристов и назначенных людей)", restricted_on:"Закрытое дело", restricted_off:"Не закрыто", save:"Сохранить",
+  cur_pw:"Текущий пароль:", new_pw:"Новый пароль (не короче 12 символов):", pw_changed:"Пароль изменён",
+  add_person:"Добавить человека", full_name:"Имя и фамилия", init_pw:"Начальный пароль (12+ символов)", inactive:"отключён", deactivate:"Отключить", activate:"Включить", reset_pw:"Сбросить пароль", reset_pw_for:"Новый пароль для этого человека (12+ символов):",
+  all_cases:"Все дела", verify:"Проверить целостность", export_csv:"Выгрузить CSV", audit_note:"Журнал только дописывается: записи нельзя изменить или удалить, каждая связана с предыдущей.",
+  chain_ok:"цепочка цела, записей: {n}", chain_bad:"ЦЕПОЧКА НАРУШЕНА на записи {n}", no_entries:"Записей нет.",
+  docs_ok:"Документы загружены: файлов {n}.", list_next:"Дело остаётся пустым, пока не загружен список exhibit'ов: в нём написано, какие exhibit'ы искать.", searchable:"поисковый PDF", searchable_hint:"Распознать сканы и фото и вложить их текст в PDF, чтобы по нему можно было искать. Первая сборка заметно дольше, следующие используют готовый результат.", google_btn:"Войти через Google", or_pw:"или по паролю", err_google:"Вход через Google не удался. Попробуйте ещё раз.", err_not_registered:"Этот Google-аккаунт не добавлен в программу. Попросите администратора добавить вашу почту на экране «Пользователи».", picked_n:"Отмечено: {n}", clear:"Снять", batch_done:"Готово: файлов {n}", del_case_t:"Удалить дело", del_case_q:"Удалить дело «{n}» со всеми файлами? Отменить нельзя.", help:"Справка", no_exhibit:"такого exhibit'а нет",
+ }
+};
+let lang = (() => { try { const s = localStorage.getItem("eb_lang"); if (s === "ru" || s === "en") return s; } catch(e){} return (navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en"; })();
+const t = (k, v) => { let s = I18N[lang][k] ?? I18N.en[k] ?? k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
+const roleName = r => (I18N[lang].roles[r] || r);
+
+/* Texts that the server writes in English (reasons, checks). The reports for lawyers stay English;
+   on screen they are shown in the chosen language. Unknown text is shown as it came. */
+const KIND_RU = {passport:"паспорт", letter:"письмо", contract:"договор", article:"статья", certificate:"сертификат/диплом", other:"прочее"};
+const MSG_RU = [
+ [/^Exhibit number (.+) appears (\d+) times in the Exhibit List$/, m => `Номер ${m[1]} встречается в списке ${m[2]} раз(а)`],
+ [/^(Exhibit \S+): previously submitted as Exhibit (\S+); document not needed$/, m => `${m[1]}: подавался ранее как Exhibit ${m[2]}; документ не нужен`],
+ [/^(Exhibit \S+) \((.*)\): no document found in the client folder$/, m => `${m[1]} (${m[2]}): в папке клиента документ не найден`],
+ [/^(Exhibit \S+): (.*) matched with (\w+) confidence \((.*)\)\. Confirm manually\.$/, m => `${m[1]}: «${m[2]}» подобран, уверенность: ${({high:"высокая", medium:"средняя", low:"низкая"})[m[3]] || m[3]} (${tr(m[4])}). Подтвердите вручную.`],
+ [/^(Exhibit \S+): (foreign-language document|document) has no English translation$/, m => `${m[1]}: ${m[2] === "document" ? "у документа" : "у документа на иностранном языке"} нет английского перевода`],
+ [/^(Exhibit \S+): no translator's certificate$/, m => `${m[1]}: нет сертификата переводчика`],
+ [/^foreign-language document has no English translation$/, () => "у документа на иностранном языке нет английского перевода"],
+ [/^document has no English translation$/, () => "у документа нет английского перевода"],
+ [/^no translator's certificate$/, () => "нет сертификата переводчика"],
+ [/^(.*) is a duplicate \(identical to (.*)\); excluded from the package$/, m => `${m[1]} — дубликат (идентичен «${m[2]}»); в пакет не войдёт`],
+ [/^(.*) was excluded: ID document of (.*), not a participant of this case$/, m => `${m[1]} исключён: документ другого человека (${m[2]}), не участника этого дела`],
+ [/^(.*) cannot be processed: (.*)$/, m => `${m[1]} нельзя обработать: ${tr(m[2])}`],
+ [/^(.*) was left out of the package: excluded by a person$/, m => `${m[1]} убран из пакета вручную`],
+ [/^(.*) has no text layer \(scan\/photo\) and could not be recognized; place it by hand$/, m => `${m[1]}: нет текстового слоя (скан/фото), распознать не удалось; разместите вручную`],
+ [/^(.*): text recognized automatically from a scan\/photo; names and dates may contain errors$/, m => `${m[1]}: текст распознан автоматически со скана/фото; в именах и датах возможны ошибки`],
+ [/^(.*): converted from (\w+); check that the layout looks right$/, m => `${m[1]}: преобразован из ${({Word:"Word", Photo:"фото", PowerPoint:"PowerPoint"})[m[2]] || m[2]}; проверьте, что вид документа верный`],
+ [/^title words found in the document \((\d+)%\), document type '(\w+)'$/, m => `слова из названия найдены в документе (${m[1]}%), тип документа: ${KIND_RU[m[2]] || m[2]}`],
+ [/^best remaining fit \((\d+)% of title words\); confirm$/, m => `лучшее из оставшихся совпадений (${m[1]}% слов названия); подтвердите`],
+ [/^foreign-language original; shares names and dates with (.*)$/, m => `оригинал на иностранном языке; общие имена и даты с «${m[1]}»`],
+ [/^translation of (.*)$/, m => `перевод документа «${m[1]}»`],
+ [/^certificate mentions the translated document$/, () => "сертификат ссылается на переведённый документ"],
+ [/^combined certificate$/, () => "общий сертификат на несколько переводов"],
+ [/^placed by a person$/, () => "размещено человеком"],
+ [/^(.*) \(confirmed by a person\)$/, m => `${tr(m[1])} (подтверждено человеком)`],
+ [/^possibly Exhibit (\S+) \((\d+)% of its words found\); confirm manually$/, m => `возможно, Exhibit ${m[1]} (найдено ${m[2]}% слов); подтвердите вручную`],
+ [/^fits both Exhibit (\S+) and Exhibit (\S+) equally; choose manually$/, m => `одинаково подходит и в Exhibit ${m[1]}, и в Exhibit ${m[2]}; выберите вручную`],
+ [/^a better-fitting file exists for Exhibit (\S+); confirm manually$/, m => `для Exhibit ${m[1]} есть файл, который подходит лучше; подтвердите вручную`],
+ [/^several files fit Exhibit (\S+) equally; confirm manually$/, m => `несколько файлов одинаково подходят в Exhibit ${m[1]}; подтвердите вручную`],
+ [/^no Exhibit List line fits this file$/, () => "ни одна строка списка не подходит к этому файлу"],
+ [/^translation without a recognisable original$/, () => "перевод, для которого не найден оригинал"],
+ [/^certificate is not linked to any translation$/, () => "сертификат не привязан ни к одному переводу"],
+ [/^excluded by a person$/, () => "убран из пакета человеком"],
+ [/^identical to (.*)$/, m => `идентичен «${m[1]}»`],
+ [/^ID document of (.*), not a participant of this case$/, m => `документ другого человека (${m[1]}), не участника этого дела`],
+ [/^manual placement refers to an unknown exhibit$/, () => "ручное размещение указывает на несуществующий exhibit"],
+ [/^PDF is password-protected$/, () => "PDF защищён паролем"],
+ [/^format (\S+) is not supported yet; convert to PDF$/, m => `формат ${m[1]} пока не поддерживается; сохраните как PDF`],
+ [/^cannot read file: (.*)$/, m => `файл не читается: ${m[1]}`],
+ [/^cannot convert (.*)$/, m => `не удалось преобразовать ${m[1]}`],
+ [/^case name is required$/, () => "нужно название дела"],
+];
+function tr(msg){
+  if (lang !== "ru" || !msg) return msg;
+  for (const [rx, fn] of MSG_RU){ const m = String(msg).match(rx); if (m) return fn(m); }
+  return msg;
+}
+const CODE_RU = {MISSING_DOCUMENT:"нет документа", TRANSLATION_MISSING:"нет перевода", CERTIFICATE_MISSING:"нет сертификата переводчика", LOW_CONFIDENCE:"нужно подтвердить", UNMATCHED_FILE:"файл не размещён",
+  DUPLICATE_FILE:"дубликаты файлов", FOREIGN_NAME:"документ другого человека", UNSUPPORTED_FORMAT:"формат не поддерживается", MANUAL_EXCLUDED:"убрано вручную", NEEDS_OCR:"не распознан скан",
+  OCR_USED:"текст распознан автоматически", CONVERTED:"файл преобразован", PREVIOUSLY_SUBMITTED:"подавался ранее", DUPLICATE_EXHIBIT_ID:"повтор номера в списке", LIST_NUMBERING:"нумерация списка", AI_STEP:"шаг с ИИ"};
+const codeName = c => lang === "ru" ? (CODE_RU[c] || c.replace(/_/g, " ").toLowerCase()) : c.replace(/_/g, " ").toLowerCase();
+
+const HELP = {
+ ru:`<h2>Что здесь что</h2><p class="muted">Программа собирает пакет exhibit'ов для иммиграционной петиции из списка exhibit'ов и папки с документами клиента. Всё работает на этом компьютере.</p>
+  <h3>Порядок работы</h3><ol><li>Создайте дело (слева, «Новое дело»).</li><li><b>Список exhibit'ов…</b> — загрузите файл со списком (.docx, .pdf или .txt).</li><li><b>Папка с документами…</b> — выберите папку клиента целиком. Программа прочитает все файлы (сканы и фото распознаются, поэтому первый раз это долго).</li><li>Просмотрите спорное: подтвердите или перенесите файлы.</li><li><b>Собрать пакет</b> — получите PDF.</li></ol>
+  <h3>Кнопки сверху</h3><dl><dt>Список exhibit'ов… / Папка с документами… / Добавить файлы…</dt><dd>загрузка списка, папки целиком или отдельных файлов. В «Добавить файлы…» можно выбрать ZIP-архив, скачанный с Google Drive (в том числе несколько частей сразу): программа распакует его сама, сохранив папки.</dd>
+  <dt>Доступ…</dt><dd>кто видит дело; можно сделать его закрытым.</dd><dt>Удалить</dt><dd>удаляет дело со всеми файлами (спросит подтверждение). То же — корзина рядом с делом в списке слева.</dd>
+  <dt>Собрать пакет</dt><dd>склеивает PDF: титульные листы, нумерация, оглавление. Перевёрнутые страницы поворачиваются, пустые убираются, фото кладутся на лист Letter с полями (всё перечислено в отчёте проверки). Галочка «поисковый PDF» вкладывает распознанный текст сканов, чтобы по пакету работал поиск; первая такая сборка долгая. Пока остаются критичные проблемы или неподтверждённые файлы, получится ЧЕРНОВИК с водяным знаком. Итоговый пакет без водяного знака получится только после утверждения адвокатом. В поле «Части по, МБ» можно указать лимит размера: пакет разобьётся на файлы не больше этого размера, без разрыва exhibit'а. Рядом лежит список exhibit'ов в Word с актуальными номерами страниц.</dd>
+  <dt>Ответ на RFE</dt><dd>отметьте галочку «Ответ на RFE» при создании дела: отдельное дело со своим списком, номера печатаются как Exhibit RFE-1, RFE-2… Новые документы можно добавлять партиями, а «Собрать пакет» каждый раз обновляет всё: оглавление, разделители, штампы и закладки.</dd>
+  <dt>Порядок файлов</dt><dd>внутри exhibit файлы можно перетаскивать мышью или двигать кнопками ▲ ▼. Оригиналы, переводы и сертификаты сохраняют свой порядок: переставляются файлы одного вида.</dd>
+  <dt>Утвердить</dt><dd>кнопка есть только у адвоката и работает, когда не осталось критичных проблем и неподтверждённых файлов. Любое изменение файлов или их порядка после этого снимает утверждение.</dd></dl>
+  <h3>Плитки с цифрами</h3><p>Нажатие на плитку включает нужный фильтр: «подтвердить», «не размещено», «нет документа», «критичных проблем».</p>
+  <h3>Вкладки слева</h3><dl><dt>Exhibit'ы</dt><dd>список по номерам. Точка: зелёная — готово, жёлтая — подтвердить, красная — нет документа или есть проблема. Поиск и фильтры сверху.</dd>
+  <dt>Не размещено</dt><dd>файлы, которые программа не смогла отнести ни к одному exhibit'у, и убранные из пакета.</dd><dt>Проверки</dt><dd>все найденные проблемы, сгруппированные по типу; нажатие ведёт к нужному exhibit'у или файлу.</dd></dl>
+  <h3>Кнопки у файла</h3><dl><dt>Подтвердить</dt><dd>программа поставила файл с неполной уверенностью — вы согласны.</dd><dt>Поле «Номер exhibit'а» + Перенести</dt><dd>выберите exhibit из списка под полем (можно искать по номеру или названию) и нажмите «Перенести».</dd>
+  <dt>Не включать</dt><dd>файл не попадёт в пакет. «Вернуть» отменяет.</dd><dt>Поставить в Exhibit …</dt><dd>во вкладке «Не размещено»: быстрое размещение в подсказанный или выбранный слева exhibit.</dd></dl>
+  <h3>Клавиши</h3><p>J / K — следующий и предыдущий exhibit; C — подтвердить всё в выбранном; / — поиск; стрелки влево и вправо — страницы документа.</p>
+  <h3>Этапы проекта</h3><ul><li><b>Этап 1</b> — сборка пакета: готов, идёт проверка на реальном деле.</li><li><b>Этап 2</b> — контроль качества и ответы на RFE: проверки уже есть, подготовка RFE не начата.</li><li><b>Этап 3</b> — автоматизация хранения документов: не начат.</li><li><b>Этап 4</b> — помощник в WhatsApp: не начат.</li></ul>`,
+ en:`<h2>What is what</h2><p class="muted">The program builds an exhibit package for an immigration petition from the Exhibit List and the client's folder of documents. Everything runs on this computer.</p>
+  <h3>How to work</h3><ol><li>Create a case (left, "New case").</li><li><b>Exhibit List…</b> — upload the list (.docx, .pdf or .txt).</li><li><b>Documents folder…</b> — choose the whole client folder. Scans and photos are recognised, so the first reading takes a while.</li><li>Go through the doubtful ones: confirm or move files.</li><li><b>Build package</b> — get the PDF.</li></ol>
+  <h3>Buttons on top</h3><dl><dt>Exhibit List… / Documents folder… / Add files…</dt><dd>upload the list, a whole folder or single files. "Add files…" also takes a ZIP downloaded from Google Drive (several parts at once): it is unpacked with its folders.</dd><dt>Access…</dt><dd>who can see the case; it can be made restricted.</dd><dt>Delete</dt><dd>deletes the case with all its files (asks first). The bin next to a case in the left list does the same.</dd>
+  <dt>Build package</dt><dd>makes the PDF: cover pages, numbering, contents. Sideways pages are turned, empty pages removed, photos put on Letter pages with margins (all listed in the QC report). "Searchable PDF" adds the recognised text of scans so the package can be searched; the first such build is slow. While critical issues or unconfirmed files remain, it is a watermarked DRAFT. The final package without the watermark is made only after a lawyer approves. The "Parts of, MB" field sets a size limit: the package is cut into files of at most that size, never inside an exhibit. A Word version of the Exhibit List with the current page numbers comes with it.</dd>
+  <dt>Response to RFE</dt><dd>tick "Response to RFE" when creating the case: a separate case with its own list; numbers are printed as Exhibit RFE-1, RFE-2… Documents can be added in batches, and "Build package" refreshes everything each time: contents, dividers, stamps and bookmarks.</dd>
+  <dt>Order of files</dt><dd>inside an exhibit, drag the cards or use the ▲ ▼ buttons. Originals, translations and certificates keep their order: files move within the same kind.</dd>
+  <dt>Approve</dt><dd>only a lawyer has this button, and it works when no critical problems or unconfirmed files remain. Any later change to files or their order withdraws the approval.</dd></dl>
+  <h3>Number tiles</h3><p>Click a tile to apply the filter: to confirm, not placed, no document, critical issues.</p>
+  <h3>Tabs on the left</h3><dl><dt>Exhibits</dt><dd>the list by number. Dot: green — ready, yellow — confirm, red — no document or a problem.</dd><dt>Not placed</dt><dd>files the program could not place, and files left out of the package.</dd><dt>Checks</dt><dd>all problems grouped by type; a click leads to the exhibit or file.</dd></dl>
+  <h3>Buttons on a file</h3><dl><dt>Confirm</dt><dd>the program placed the file with doubt — you agree.</dd><dt>Exhibit number field + Move</dt><dd>pick an exhibit from the list under the field (search by number or title) and press Move.</dd><dt>Leave out</dt><dd>the file will not be in the package; "Undo" reverts.</dd></dl>
+  <h3>Keys</h3><p>J / K — next / previous exhibit; C — confirm all in it; / — search; left / right arrows — document pages.</p>
+  <h3>Project stages</h3><ul><li><b>Stage 1</b> — package assembly: built, being tested on a real case.</li><li><b>Stage 2</b> — quality control and RFE: checks exist, RFE preparation not started.</li><li><b>Stage 3</b> — document storage automation: not started.</li><li><b>Stage 4</b> — WhatsApp assistant: not started.</li></ul>`};
+function helpOpen(){ return $("#help").style.display === "flex"; }
+function openHelp(){
+  $("#helpbody").innerHTML = `<div class="hx"><button id="help-x0" aria-label="${esc(t("close"))}">×</button></div>` + HELP[lang] + `<div style="margin-top:16px;text-align:right"><button class="b primary" id="help-x">${t("close")}</button></div>`;
+  $("#help").style.display = "flex"; $("#help").scrollTop = 0;
+  document.body.classList.add("modal-open");
+  $(".app").inert = true;                       // the page behind cannot be clicked, tabbed to or driven by keys
+  $("#help-x").onclick = $("#help-x0").onclick = closeHelp;
+  $("#help-x").focus();
+}
+function closeHelp(){
+  $("#help").style.display = "none"; document.body.classList.remove("modal-open"); $(".app").inert = false;
+  $("#helpbtn")?.focus();
+}
+$("#helpbtn").onclick = openHelp;
+$("#help").onclick = e => { if (e.target.id === "help") closeHelp(); };
+
+/* choice of an exhibit: one list for the whole page, opens under the field */
+const cbx = {input:null, items:[], on:0};
+function cbFill(){
+  const q = cbx.input.value.trim().toLowerCase(), L = data ? data.leaves : [];
+  cbx.items = L.filter(l => !q || String(l.id).toLowerCase().startsWith(q) || String(l.id).toLowerCase().includes(q) || (l.title || "").toLowerCase().includes(q)).slice(0, 80);
+  cbx.on = Math.max(0, cbx.items.findIndex(l => String(l.id).toLowerCase() === q));
+  const box = $("#cbl");
+  box.innerHTML = cbx.items.map((l, i) => `<div data-i="${i}" class="${i === cbx.on ? "on" : ""}"><b>${esc(l.id)}</b><span>${esc(l.title)}</span></div>`).join("") || `<div class="none">${t("no_exhibit")}</div>`;
+  const r = cbx.input.getBoundingClientRect(), room = Math.max(110, window.innerHeight - r.bottom - 14);
+  Object.assign(box.style, {display:"block", left:Math.max(8, Math.min(r.left, window.innerWidth - 330)) + "px", top:(r.bottom + 4) + "px", width:Math.max(r.width, 320) + "px", maxHeight:Math.min(260, room) + "px"});
+}
+function cbClose(){ $("#cbl").style.display = "none"; cbx.input = null; }
+function cbPick(i){ const l = cbx.items[i]; if (!l || !cbx.input) return; cbx.input.value = l.id; const inp = cbx.input; cbClose(); inp.focus(); }
+document.addEventListener("focusin", e => { if (e.target.matches?.("input.mv")){ cbx.input = e.target; cbFill(); } else if (!e.target.closest?.("#cbl")) cbClose(); });
+document.addEventListener("click", e => { if (e.target.matches?.("input.mv") && cbx.input !== e.target){ cbx.input = e.target; cbFill(); } else if (e.target.matches?.("input.mv") && $("#cbl").style.display !== "block") cbFill(); });
+document.addEventListener("input", e => { if (e.target.matches?.("input.mv")){ cbx.input = e.target; cbFill(); } });
+document.addEventListener("mousedown", e => { const d = e.target.closest?.("#cbl [data-i]"); if (d){ e.preventDefault(); cbPick(+d.dataset.i); } else if (e.target.closest?.("#cbl")) e.preventDefault(); });
+document.addEventListener("keydown", e => {
+  if (!cbx.input || !e.target.matches?.("input.mv")) return;
+  const open = $("#cbl").style.display === "block";
+  if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (!open) return cbFill(); cbx.on = Math.min(cbx.items.length - 1, Math.max(0, cbx.on + (e.key === "ArrowDown" ? 1 : -1)));
+    document.querySelectorAll("#cbl [data-i]").forEach((d, i) => d.classList.toggle("on", i === cbx.on)); document.querySelector("#cbl .on")?.scrollIntoView({block:"nearest"}); }
+  else if (e.key === "Enter"){ e.preventDefault(); const exact = data && data.leaves.some(l => l.id === cbx.input.value.trim());
+    if (open && !exact && cbx.items.length) cbPick(cbx.on); else { const b = cbx.input.parentElement.querySelector("[data-act='move'],[data-act='move']") || cbx.input.closest(".place")?.querySelector("[data-act]"); cbClose(); b?.click(); } }
+  else if (e.key === "Escape"){ e.stopPropagation(); cbClose(); }
+}, true);
+window.addEventListener("resize", () => { if (cbx.input) cbFill(); });
+document.addEventListener("scroll", e => {      // the list follows its field; it closes when the field leaves the screen
+  if (!cbx.input || e.target.closest?.("#cbl")) return;
+  const r = cbx.input.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight || !cbx.input.isConnected) cbClose(); else cbFill();
+}, true);
+
+const STATUS_KEY = {ok:"s_ok", confirm:"s_confirm", problem:"s_problem", missing:"s_missing", previous:"s_previous", reference:"s_reference", heading:"s_heading"};
+
+/* ---------- state ---------- */
+let cur = null, data = null, me = null, view = "cases";
+const ui = {tab:"ex", filter:"all", q:"", uq:"", sel:null, selUn:null, file:null, page:1, shut:new Set(), pick:new Set(), ushut:new Set(), more:{un:150, chk:{}}, m:"nav"};
+const T = ts => new Date(ts * 1000).toLocaleString(lang === "ru" ? "ru-RU" : "en-GB");
+const shortReason = r => { const x = tr(r || ""); return x.length > 70 ? x.slice(0, 68) + "…" : x; };
+const base = p => String(p).split("/").pop();
+const dirOf = p => { const a = String(p).split("/"); a.pop(); return a.join(" / "); };
+
+function say(m, ms = 4000){ const el = $("#msg"); el.textContent = tr(m); el.style.display = "block"; clearTimeout(say.t); if (ms) say.t = setTimeout(() => el.style.display = "none", ms); }
+async function api(path, opts){
+  const r = await fetch("/api" + path, opts);
+  if (!r.ok){
+    let d = r.statusText; try { d = (await r.json()).detail || d; } catch(e){}
+    if (r.status === 401 && path !== "/login" && path !== "/me"){ me = null; showLogin(); }
+    throw new Error(d);
+  }
+  return r.headers.get("content-type")?.includes("json") ? r.json() : r;
+}
+const post = (p, body) => api(p, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+
+/* ---------- static texts ---------- */
+function paintStatic(){
+  document.documentElement.lang = lang;
+  $("#newname").placeholder = t("newcase"); $("#newrfelbl").textContent = t("rfe_case"); $("#newbtn").textContent = t("add");
+  $("#caseslabel").textContent = t("yourcases"); $("#localnote").textContent = t("localnote");
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+}
+$("#lang").onclick = e => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; try { localStorage.setItem("eb_lang", l); } catch(x){}
+  paintStatic(); if (me){ drawChrome(); loadCases(); route(); } else showLogin(); };
+
+/* ---------- cases ---------- */
+async function loadCases(){
+  if (!me) return;
+  const list = await api("/cases");
+  const canDel = me.perms.includes("case.delete");
+  $("#cases").innerHTML = list.map(c => `<div class="case ${c.id===cur?"on":""}" data-id="${esc(c.id)}" title="${esc(c.name)}"><span class="cn">${esc(c.name)}</span>${canDel ? `<button class="cdel" data-del="${esc(c.id)}" data-name="${esc(c.name)}" title="${esc(t("del_case_t"))}" aria-label="${esc(t("del_case_t"))}">🗑</button>` : ""}</div>`).join("") || `<div class="sm" style="color:var(--side-mute);padding:6px 10px">${t("nocases")}</div>`;
+  document.querySelectorAll(".case").forEach(el => el.onclick = async e => {
+    const d = e.target.closest("[data-del]");
+    if (!d) return open(el.dataset.id);
+    e.stopPropagation();
+    if (!confirm(t("del_case_q", {n:d.dataset.name}))) return;
+    try { await api(`/cases/${d.dataset.del}`, {method:"DELETE"}); } catch(x){ return say(tr(x.message)); }
+    if (cur === d.dataset.del){ cur = null; data = null; $("#main").innerHTML = `<div class="empty">${t("case_deleted")}</div>`; }
+    say(t("case_deleted")); await loadCases();
+  });
+}
+async function open(id){ if (cur !== id){ Object.assign(ui, {tab:"ex", filter:"all", q:"", uq:"", sel:null, selUn:null, file:null, page:1, m:"nav"}); ui.pick = new Set(); ui.ushut = new Set(); ui.more = {un:150, chk:{}}; } cur = id; view = "cases"; drawChrome(); await loadCases(); await refresh(true); }
+async function refresh(fresh){
+  if (!cur) return;
+  const id = cur;
+  try { const d = await api(`/cases/${id}/analysis`); if (cur !== id) return; data = d; render(fresh); } catch(e){ say(e.message); }
+}
+$("#newbtn").onclick = async () => {
+  if (!me || !me.perms.includes("case.create")) return say(t("no_create"));
+  const n = $("#newname").value.trim(); if (!n) return;
+  const c = await post("/cases", {name:n, rfe:$("#newrfe").checked}); $("#newname").value = ""; $("#newrfe").checked = false; open(c.id);
+};
+$("#newname").onkeydown = e => { if (e.key === "Enter") $("#newbtn").click(); };
+
+async function upload(kind, files){
+  files = [...files].filter(f => !f.name.startsWith("."));
+  if (!files.length) return;
+  let skipped = 0;
+  if (kind === "list"){
+    const fd = new FormData(); fd.append("file", files[0]);
+    say(t("uploading_list"), 0); await api(`/cases/${cur}/list`, {method:"POST", body:fd});
+  } else {
+    let batch = [], size = 0, done = 0;
+    const flush = async () => {
+      if (!batch.length) return;
+      const fd = new FormData(); batch.forEach(f => fd.append("files", f, f.webkitRelativePath || f.name));
+      const r = await api(`/cases/${cur}/docs`, {method:"POST", body:fd});
+      skipped += (r.skipped || []).length;
+      done += batch.length; say(t("uploaded_prog", {d:done, t:files.length}), 0); batch = []; size = 0;
+    };
+    for (const f of files){ batch.push(f); size += f.size; if (size > 60e6 || batch.length >= 30) await flush(); }
+    await flush();
+  }
+  say(skipped ? t("skipped_n", {n:skipped}) : t("done"), skipped ? 7000 : 4000); await refresh(true);
+}
+$("#f-list").onchange = e => upload("list", e.target.files).catch(x => say(x.message)).finally(() => e.target.value = "");
+$("#f-dir").onchange = e => upload("docs", e.target.files).catch(x => say(x.message)).finally(() => e.target.value = "");
+$("#f-files").onchange = e => upload("docs", e.target.files).catch(x => say(x.message)).finally(() => e.target.value = "");
+
+async function act(file, action, exhibit_id, role){
+  const nextUn = ui.tab === "un" ? neighbourUnplaced(file) : null;
+  await post(`/cases/${cur}/override`, {file, action, exhibit_id, role});
+  if (ui.selUn === file) ui.selUn = nextUn;
+  if (ui.file === file && action !== "confirm" && action !== "reset") ui.file = ui.selUn || null;
+  await refresh();
+}
+
+/* ---------- derived data ---------- */
+const exById = id => data.exhibits.find(e => e.id === id);
+const shortId = e => String(e.id).split("@")[0];
+const isLeaf = e => !e.heading;
+function counts(){
+  const c = {all:0, confirm:0, missing:0, problem:0, ok:0};
+  data.exhibits.filter(isLeaf).forEach(e => { c.all++; if (c[e.status] !== undefined && e.status !== "confirm") c[e.status]++; if (needsConfirm(e)) c.confirm++; });
+  return c;
+}
+const needsConfirm = e => e.files.some(f => f.confidence !== "high");
+function passes(e){
+  if (ui.filter === "confirm" ? !needsConfirm(e) : ui.filter !== "all" && e.status !== ui.filter) return false;
+  const q = ui.q.trim().toLowerCase();
+  if (q && !(shortId(e).toLowerCase().includes(q) || (e.title || "").toLowerCase().includes(q))) return false;
+  return true;
+}
+function visibleExhibits(){
+  const flat = ui.filter !== "all" || ui.q.trim();
+  if (flat) return data.exhibits.filter(e => isLeaf(e) && passes(e));
+  const out = []; let shut = false;
+  for (const e of data.exhibits){
+    if (e.level === 1){ shut = e.heading && ui.shut.has(e.id); out.push(e); continue; }
+    if (!shut) out.push(e);
+  }
+  return out;
+}
+function unplacedList(){
+  const q = ui.uq.trim().toLowerCase();
+  const m = x => !q || x.file.toLowerCase().includes(q);
+  return {un:data.unplaced.filter(m), ex:data.excluded.filter(m)};
+}
+function neighbourUnplaced(file){
+  const l = unplacedList().un.map(x => x.file), i = l.indexOf(file);
+  return i < 0 ? null : (l[i + 1] || l[i - 1] || null);
+}
+function sectionStats(h){
+  const ids = data.exhibits.filter(e => e.id.startsWith(h.id + ".") && isLeaf(e));
+  const need = ids.filter(e => ["confirm","missing","problem"].includes(e.status)).length;
+  return {n:ids.length, need};
+}
+
+/* ---------- render ---------- */
+let pollTimer = null;
+function render(fresh){
+  const m = $("#main");
+  clearTimeout(pollTimer);
+  if (data.indexing){
+    const i = data.indexing, pct = i.total ? Math.round(100 * i.done / i.total) : 3;
+    m.innerHTML = `<div class="page">${head()}<div class="card"><div class="empty"><b style="color:var(--ink);font-size:16px">${t("reading")}</b><br>${i.total ? t("reading_n", {d:i.done, t:i.total}) : t("reading_start")}
+      <div class="prog"><i style="width:${pct}%"></i></div><div class="sm" style="margin-top:12px">${t("reading_note")}</div></div></div></div>`;
+    bind(); const id = cur; pollTimer = setTimeout(() => { if (cur === id) refresh(); }, 2000); return;
+  }
+  if (data.need_list){
+    m.innerHTML = `<div class="page">${head()}<div class="card"><div class="empty">${data.files ? `<b style="color:var(--ink);font-size:16px">${t("docs_ok", {n:data.files})}</b><br>${t("list_next")}<br><br>${data.case.can_work ? `<button class="b primary" id="b-list2">${t("exhibit_list")}</button>` : ""}` : `${t("upload_first")}<br><span class="sm">${t("uploaded_n", {n:data.files})}</span>`}</div></div></div>`;
+    bind(); return;
+  }
+  if (fresh || !$("#navlist")) shell();
+  paintTop(); paintNav(); paintDetail(); paintView();
+}
+function head(){
+  const c = data.case;
+  return `<div class="bar" style="margin-bottom:14px"><h1 style="margin:0;font-size:19px">${esc(c.name)}</h1>${c.rfe ? `<span class="pill warn" title="${esc(t("rfe_badge"))}">RFE</span>` : ""}<span class="grow"></span>${actions()}</div>${c.restricted ? `<div class="note" style="margin:0 0 10px">${t("restricted_note")}</div>` : ""}<div id="access"></div>`;
+}
+function approvalUi(){
+  const a = data.approval; if (!a) return "";
+  if (a.approved) return `<span class="pill ok">${esc(t("approved_by", {n:a.by || ""}))}</span>` + (a.can_approve ? `<button class="b sm" id="b-unapprove">${t("withdraw")}</button>` : "");
+  const state = `<span class="pill ${a.stale ? "bad" : "n"}">${esc(t(a.stale ? "approval_stale" : "not_approved"))}</span>`;
+  const ok = data.summary && data.summary.final_possible;
+  return state + (a.can_approve ? `<button class="b primary" id="b-approve" ${ok ? "" : "disabled"} title="${esc(ok ? "" : t("approve_needs"))}">${t("approve")}</button>` : "");
+}
+function actions(){
+  const c = data.case;
+  return (c.can_work ? `<button class="b" id="b-list">${t("exhibit_list")}</button><button class="b" id="b-dir">${t("docs_folder")}</button><button class="b" id="b-files">${t("add_files")}</button>` : `<span class="pill n">${t("read_only")}</span>`)
+    + (c.can_assign || c.can_restrict ? `<button class="b" id="b-access">${t("access")}</button>` : "")
+    + (c.can_delete ? `<button class="b danger" id="b-del">${t("delete")}</button>` : "")
+    + approvalUi()
+    + (c.can_work ? `<label class="sm muted" title="${esc(t("searchable_hint"))}" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" id="b-search" ${window._searchable ? "checked" : ""}>${t("searchable")}</label><input id="b-max" type="number" min="0" step="1" placeholder="${esc(t("max_mb"))}" title="${esc(t("max_mb_hint"))}" value="${esc(window._maxmb || "")}" style="width:96px"><button class="b primary" id="b-build" ${data.need_list ? "disabled" : ""}>${t("build")}</button>` : "");
+}
+function shell(){
+  $("#main").innerHTML = `<div class="case-wrap"><div class="top"><div id="topbar"></div><div id="access"></div><div class="kpis" id="kpis"></div></div>
+    <div class="mtabs" id="mtabs"></div>
+    <div class="work" id="work" data-m="${ui.m}">
+      <section class="pane nav"><div class="tabs" id="tabs"></div><div class="tools" id="tools"></div><div class="list" id="navlist"></div><div class="hint" id="hintk"></div></section>
+      <section class="pane detail"><div class="dscroll" id="detail"></div></section>
+      <section class="pane view"><div class="vhead" id="vhead"></div><div class="vbody" id="vbody"></div></section>
+    </div></div>`;
+  bindShell();
+}
+function paintTop(){
+  const c = data.case, s = data.summary;
+  $("#topbar").innerHTML = `<div class="bar"><div><h1>${esc(c.name)}${c.rfe ? ` <span class="pill warn" title="${esc(t("rfe_badge"))}">RFE</span>` : ""}</h1><div class="sub">${esc(data.header || "")}${c.restricted ? " · 🔒 " + t("restricted_on") : ""}</div></div><span class="grow"></span>${actions()}</div><div id="dl" class="bar" style="margin-top:10px"></div>`;
+  const k = (n, label, f, cls) => `<button class="kpi ${cls || ""} ${f && ui.tab === "ex" && ui.filter === f ? "on" : ""}" ${f ? `data-f="${f}"` : ""}><b>${n}</b><span>${label}</span></button>`;
+  $("#kpis").innerHTML = k(s.exhibits, t("k_exhibits"), "all") + k(s.placed + " / " + s.files, t("k_placed"), null)
+    + k(s.to_confirm, t("k_confirm"), "confirm", s.to_confirm ? "warn" : "") + k(s.unplaced, t("k_unplaced"), "__un", s.unplaced ? "warn" : "")
+    + k(s.missing, t("k_missing"), "missing", s.missing ? "bad" : "") + k(s.critical, t("k_critical"), "__chk", s.critical ? "bad" : "");
+  $("#mtabs").innerHTML = ["nav","detail"].map(x => `<button data-m="${x}" class="${ui.m === x ? "on" : ""}">${t(x === "nav" ? "m_nav" : "m_detail")}</button>`).join("");
+  bind();
+}
+function paintNav(){
+  const c = counts(), s = data.summary;
+  $("#tabs").innerHTML = [["ex", t("tab_ex"), c.all], ["un", t("tab_un"), data.unplaced.length + data.excluded.length], ["chk", t("tab_chk"), data.findings.filter(f => f.severity !== "info").length]]
+    .map(x => `<button data-tab="${x[0]}" class="${ui.tab === x[0] ? "on" : ""}">${x[1]}<em>${x[2]}</em></button>`).join("");
+  const keep = $("#navlist").scrollTop;
+  if (ui.tab === "ex"){
+    $("#tools").innerHTML = `<input id="q" type="search" value="${esc(ui.q)}" placeholder="${esc(t("search_ex"))}">
+      <div class="chipbar">${[["all","f_all"],["confirm","f_confirm"],["missing","f_missing"],["problem","f_problem"],["ok","f_ok"]].map(f => `<button class="fchip ${ui.filter === f[0] ? "on" : ""}" data-f="${f[0]}">${t(f[1])} ${c[f[0]]}</button>`).join("")}</div>`;
+    const rows = visibleExhibits(), flat = ui.filter !== "all" || ui.q.trim();
+    $("#navlist").innerHTML = rows.map(e => {
+      if (!flat && e.level === 1 && e.heading){
+        const st = sectionStats(e);
+        return `<div class="sec ${ui.shut.has(e.id) ? "shut" : ""} ${ui.sel === e.id ? "sel" : ""}" data-sec="${esc(e.id)}"><span class="car">▾</span><span class="t">${esc(shortId(e))} · ${esc(e.title)}</span>${st.need ? `<span class="pill warn">${st.need}</span>` : `<span class="pill ok">✓</span>`}</div>`;
+      }
+      const pad = flat ? 0 : 10 * Math.max(0, e.level - 2);
+      return `<div class="nrow ${ui.sel === e.id ? "sel" : ""}" data-ex="${esc(e.id)}" style="margin-left:${pad}px"><span class="dot ${e.status}" title="${esc(t(STATUS_KEY[e.status] || "s_heading"))}"></span><span class="id">${esc(shortId(e))}</span><span class="ti">${esc(e.title)}</span><span class="cnt">${e.files.length || ""}</span></div>`;
+    }).join("") || `<div class="empty">${t("no_match")}</div>`;
+    $("#hintk").textContent = t("hint_keys");
+  } else if (ui.tab === "un"){
+    const L = unplacedList();
+    const can = data.case.can_work, np = ui.pick.size;
+    $("#tools").innerHTML = `<input id="uq" type="search" value="${esc(ui.uq)}" placeholder="${esc(t("search_un"))}">`
+      + (can && np ? `<div class="place pickbar"><b>${t("picked_n", {n:np})}</b><input type="text" class="mv" autocomplete="off" data-batch="1" placeholder="${esc(t("move_ph"))}">
+          <button class="b sm primary" data-act="batchmove">${t("place")}</button><button class="b sm danger" data-act="batchexclude">${t("leave_out")}</button><button class="b sm" data-act="batchclear">${t("clear")}</button></div>` : "");
+    const un = L.un.slice(0, ui.more.un);
+    const row = (x, kind) => `<div class="urow ${ui.selUn === x.file ? "sel" : ""}" data-un="${esc(x.file)}" data-kind="${kind}">${can && kind === "un" ? `<input type="checkbox" class="upick" data-file="${esc(x.file)}" ${ui.pick.has(x.file) ? "checked" : ""}>` : ""}<div class="ub"><div class="n">${esc(base(x.file))}</div><div class="d">${x.pages ? t("pages_n", {n:x.pages}) + " · " : ""}${esc(shortReason(x.reason))}</div></div></div>`;
+    const groups = new Map(); un.forEach(x => { const k = dirOf(x.file); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
+    const grouped = [...groups].map(([k, items]) => {
+      const shut = ui.ushut.has(k), all = items.every(x => ui.pick.has(x.file));
+      return `<div class="ugh" data-ug="${esc(k)}">${can ? `<input type="checkbox" class="ugc" data-dir="${esc(k)}" ${all ? "checked" : ""}>` : ""}<span class="car ${shut ? "shut" : ""}">▾</span><span class="t" title="${esc(k)}">${esc(k || "·")}</span><em>${items.length}</em></div>`
+        + (shut ? "" : items.map(x => row(x, "un")).join(""));
+    }).join("");
+    $("#navlist").innerHTML = `<div class="sec" style="cursor:default"><span class="t">${t("unplaced_n", {n:L.un.length})}</span></div>` + grouped
+      + (L.un.length > un.length ? `<button class="b more" id="more-un">${t("show_more")} (${L.un.length - un.length})</button>` : "")
+      + (L.ex.length ? `<div class="sec" style="cursor:default"><span class="t">${t("left_out_n", {n:L.ex.length})}</span></div>` + L.ex.slice(0, 150).map(x => row(x, "ex")).join("") : "")
+      || `<div class="empty">${t("no_match")}</div>`;
+    $("#hintk").textContent = "";
+  } else {
+    $("#tools").innerHTML = "";
+    const groups = {}; data.findings.forEach(f => (groups[f.code] = groups[f.code] || []).push(f));
+    const rank = g => groups[g].some(f => f.severity === "critical") ? 0 : groups[g].some(f => f.severity === "warning") ? 1 : 2;
+    const codes = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || groups[b].length - groups[a].length);
+    $("#navlist").innerHTML = codes.map(code => {
+      const g = groups[code], sev = g[0].severity, lim = ui.more.chk[code] || 25;
+      return `<div class="grp"><div class="gh" data-code="${esc(code)}"><span class="pill ${sev === "critical" ? "bad" : sev === "warning" ? "warn" : "n"}">${t("sev_" + sev)}</span><span class="grow">${esc(codeName(code))}</span><span class="muted sm">${g.length}</span></div>`
+        + g.slice(0, lim).map(f => `<div class="find ${esc(f.severity)}" data-fex="${esc(f.exhibit_id)}" data-ffile="${esc(f.file)}">${esc(tr(f.message))}</div>`).join("")
+        + (g.length > lim ? `<button class="b sm more" data-morechk="${esc(code)}">${t("show_more")} (${g.length - lim})</button>` : "") + `</div>`;
+    }).join("") || `<div class="empty">${t("no_checks")}</div>`;
+    $("#hintk").textContent = "";
+  }
+  $("#navlist").scrollTop = keep;
+}
+function fileCard(f, e){
+  const confCls = f.confidence === "high" ? "ok" : "warn", on = ui.file === f.file;
+  const many = data.case.can_work && e && e.files.length > 1;
+  return `<div class="fcard ${on ? "on" : ""}" data-file="${esc(f.file)}" data-role="${f.role}" ${many ? 'draggable="true"' : ""}>
+    ${many ? `<span class="mvb"><button class="b sm" data-act="up" data-file="${esc(f.file)}" title="${esc(t("move_up"))}">▲</button><button class="b sm" data-act="down" data-file="${esc(f.file)}" title="${esc(t("move_down"))}">▼</button></span>` : ""}
+    <div class="fn">${many ? '<span class="grip" title="' + esc(t("drag_hint")) + '">⠿</span>' : ""}${esc(base(f.file))}</div><div class="fd">${esc(dirOf(f.file))} · ${t("pages_n", {n:f.pages})}</div>
+    <div class="bar" style="margin-top:8px"><span class="pill n">${esc(t("role_" + f.role))}</span><span class="pill ${confCls}">${esc(t("conf_label"))}: ${esc(t("conf_" + f.confidence))}</span></div>
+    ${f.reason ? `<div class="why"><b>${t("why")}:</b> ${esc(tr(f.reason))}</div>` : ""}
+    ${data.case.can_work ? `<div class="acts">${f.confidence !== "high" ? `<button class="b sm primary" data-act="confirm" data-file="${esc(f.file)}">${t("confirm")}</button>` : ""}
+      <span class="place"><input type="text" autocomplete="off" class="mv" data-file="${esc(f.file)}" placeholder="${esc(t("move_ph"))}"><button class="b sm" data-act="move" data-file="${esc(f.file)}">${t("move_to")}</button></span>
+      <button class="b sm danger" data-act="exclude" data-file="${esc(f.file)}">${t("leave_out")}</button></div>` : ""}</div>`;
+}
+function paintDetail(){
+  const box = $("#detail");
+  const dl = "";
+  if (ui.tab === "un" || (ui.tab === "chk" && ui.selUn)){
+    const all = data.unplaced.concat(data.excluded), x = all.find(u => u.file === ui.selUn);
+    if (!x){ box.innerHTML = `<div class="empty">${t("pick_un")}</div>` + dl; return; }
+    const isEx = data.excluded.some(u => u.file === x.file), can = data.case.can_work;
+    const sg = (x.reason.match(/Exhibit\s+([\w.\-]+)/) || [])[1], sgOk = sg && data.leaves.some(l => l.id === sg);
+    const sel = ui.sel && exById(ui.sel) && isLeaf(exById(ui.sel)) ? ui.sel : null;
+    box.innerHTML = dl + `<div class="dh"><div class="ttl" style="font-size:16px;word-break:break-word">${esc(base(x.file))}</div><span class="pill ${isEx ? "n" : "warn"}">${isEx ? t("left_out") : t("tab_un")}</span></div>
+      <div class="fd faint sm" style="margin-top:2px">${esc(dirOf(x.file))}${x.pages ? " · " + t("pages_n", {n:x.pages}) : ""}</div>
+      <div class="note" style="margin-top:12px"><span><b>${t("unplaced_why")}:</b> ${esc(tr(x.reason))}</span></div>
+      ${can ? `<div class="section-h">${t("place")}</div><div class="place" style="margin-top:8px">
+         ${sgOk ? `<button class="b primary" data-act="assign" data-file="${esc(x.file)}" data-ex="${esc(sg)}">${t("place_here", {x:sg})}</button>` : ""}
+         ${sel ? `<button class="b ${sgOk ? "" : "primary"}" data-act="assign" data-file="${esc(x.file)}" data-ex="${esc(sel)}">${t("place_here", {x:sel})}</button>` : ""}
+         <input type="text" autocomplete="off" class="mv" data-file="${esc(x.file)}" placeholder="${esc(t("move_ph"))}"><button class="b" data-act="move" data-file="${esc(x.file)}">${t("place")}</button>
+         ${isEx ? (x.code === "MANUAL_EXCLUDED" ? `<button class="b" data-act="reset" data-file="${esc(x.file)}">${t("undo")}</button>` : "") : `<button class="b danger" data-act="exclude" data-file="${esc(x.file)}">${t("leave_out")}</button>`}</div>` : ""}`;
+    return;
+  }
+  const e = ui.sel ? exById(ui.sel) : null;
+  if (!e){ box.innerHTML = `<div class="empty">${t("pick_ex")}</div>` + dl; return; }
+  if (e.heading){
+    const kids = data.exhibits.filter(k => k.id.startsWith(e.id + ".") && isLeaf(k));
+    box.innerHTML = `<div class="dh"><div class="big">${esc(shortId(e))}</div><div class="ttl">${esc(e.title)}</div></div>
+      <div class="section-h">${t("section_children")}</div>` + kids.map(k => `<div class="nrow" data-ex="${esc(k.id)}" style="margin-top:4px"><span class="dot ${k.status}"></span><span class="id">${esc(shortId(k))}</span><span class="ti">${esc(k.title)}</span><span class="cnt">${k.files.length || ""}</span></div>`).join("");
+    return;
+  }
+  const finds = data.findings.filter(f => f.exhibit_id === e.id && f.severity !== "info");
+  const nonHigh = e.files.filter(f => f.confidence !== "high").length;
+  box.innerHTML = dl + `<div class="dh"><div class="big">${esc(shortId(e))}</div><div class="ttl">${esc(e.title)}</div><span class="pill ${e.status === "ok" ? "ok" : e.status === "confirm" ? "warn" : e.status === "problem" || e.status === "missing" ? "bad" : "n"}">${esc(t(STATUS_KEY[e.status] || "s_heading"))}</span></div>
+    <div class="bar" style="margin-top:6px">${e.needs_translation ? `<span class="pill n">${t("needs_tr")}</span>` : ""}${e.previously_submitted ? `<span class="pill n">${esc(t("prev_as", {x:e.previously_submitted}))}</span>` : ""}</div>
+    ${(e.issues || []).map(i => `<div class="issue">✕ <span>${esc(tr(i))}</span></div>`).join("")}
+    ${finds.filter(f => f.code === "MISSING_DOCUMENT").map(f => `<div class="issue">✕ <span>${esc(tr(f.message).split(": ").slice(1).join(": ") || tr(f.message))}</span></div>`).join("")}
+    <div class="bar" style="margin-top:16px"><span class="section-h" style="margin:0">${t("section_files")} (${e.files.length})</span><span class="grow"></span>
+      ${data.case.can_work && nonHigh > 1 ? `<button class="b sm primary" data-act="confirmall">${t("confirm_all", {n:nonHigh})}</button>` : ""}</div>
+    ${e.files.map(f => fileCard(f, e)).join("") || `<div class="note" style="margin-top:10px">${t("no_doc_yet")} <a href="#" id="go-un">${t("go_unplaced")}</a></div>`}`;
+}
+function curFile(){
+  if (ui.tab === "un" || (ui.tab === "chk" && ui.selUn)) return ui.selUn ? {file:ui.selUn, pages:(data.unplaced.concat(data.excluded).find(u => u.file === ui.selUn) || {}).pages || 1} : null;
+  if (ui.file){ for (const e of data.exhibits){ const f = e.files.find(x => x.file === ui.file); if (f) return {file:f.file, pages:f.pages}; } }
+  return null;
+}
+function paintView(){
+  const f = curFile(), hb = $("#vhead"), bd = $("#vbody");
+  if (!f){ hb.innerHTML = `<span class="nm muted">${t("view_title")}</span>`; bd.innerHTML = `<div class="ph">${t("view_none")}</div>`; return; }
+  const n = Math.max(1, f.pages || 1); ui.page = Math.min(Math.max(1, ui.page), n);
+  hb.innerHTML = `<button class="b sm closev" id="vclose">${t("close")}</button><span class="nm" title="${esc(f.file)}">${esc(base(f.file))}</span><button class="b sm" id="pg-prev" ${ui.page <= 1 ? "disabled" : ""}>←</button><span class="sm muted">${ui.page} / ${n}</span><button class="b sm" id="pg-next" ${ui.page >= n ? "disabled" : ""}>→</button>`;
+  bd.innerHTML = `<div class="ph">…</div>`;
+  const img = new Image(), tok = f.file + "#" + ui.page; paintView.tok = tok;
+  img.alt = base(f.file);
+  img.onload = () => { if (paintView.tok === tok){ bd.innerHTML = ""; bd.appendChild(img); bd.scrollTop = 0; } };
+  img.onerror = () => { if (paintView.tok === tok) bd.innerHTML = `<div class="ph">${t("view_fail")}</div>`; };
+  img.src = `/api/cases/${cur}/preview?path=${encodeURIComponent(f.file)}&page=${ui.page}&w=1000`;
+}
+
+/* ---------- events ---------- */
+function select(id){ ui.sel = id; ui.selUn = null; const e = exById(id); ui.file = e && e.files[0] ? e.files[0].file : null; ui.page = 1; ui.m = "detail"; $("#work")?.setAttribute("data-m", "detail"); paintTop(); paintNav(); paintDetail(); paintView(); scrollSel(); }
+function scrollSel(){ $("#navlist .sel")?.scrollIntoView({block:"nearest"}); }
+function pickFile(file){
+  $("#work")?.classList.add("showview");
+  if (ui.file === file) return;                      // already shown: do not redraw (a redraw would drop the field being used)
+  ui.file = file; ui.page = 1;
+  document.querySelectorAll("#detail .fcard").forEach(c => c.classList.toggle("on", c.dataset.file === file));
+  paintView();
+}
+async function saveOrder(ex, files){
+  await post(`/cases/${cur}/order`, {exhibit_id:ex.id, files});
+  ex.files.sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file));
+  paintDetail(); await refresh();
+}
+/* move a file one place, or drop it onto another file; the kind (original/translation/certificate) never changes */
+async function moveFile(file, step, targetFile){
+  const ex = exById(ui.sel); if (!ex) return;
+  const list = ex.files.map(x => x.file), from = list.indexOf(file); if (from < 0) return;
+  const me = ex.files[from];
+  let to = targetFile ? list.indexOf(targetFile) : from + step;
+  if (to < 0 || to >= list.length || to === from) return;
+  if (ex.files[to].role !== me.role) return say(t("order_kind"), 6000);
+  list.splice(to, 0, list.splice(from, 1)[0]);
+  try { await saveOrder(ex, list); } catch(x){ say(x.message); }
+}
+function bindDrag(){
+  const box = $("#detail"); let drag = null;
+  box.ondragstart = e => { const c = e.target.closest(".fcard"); if (!c || !c.draggable) return; drag = c.dataset.file; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", drag); };
+  box.ondragover = e => { const c = e.target.closest(".fcard"); if (!drag || !c) return; e.preventDefault(); box.querySelectorAll(".fcard.over").forEach(x => x.classList.remove("over")); if (c.dataset.file !== drag) c.classList.add("over"); };
+  box.ondrop = e => { const c = e.target.closest(".fcard"); if (!drag || !c) return; e.preventDefault(); const f = drag; drag = null; if (c.dataset.file !== f) moveFile(f, 0, c.dataset.file); else paintDetail(); };
+  box.ondragend = () => { drag = null; box.querySelectorAll(".fcard.dragging,.fcard.over").forEach(x => x.classList.remove("dragging", "over")); };
+}
+function bindShell(){
+  const w = $("#work");
+  $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; ui.tab = b.dataset.tab; if (ui.tab !== "un") {} paintTop(); paintNav(); paintDetail(); paintView(); };
+  $("#tools").oninput = e => {
+    if (e.target.id === "q"){ ui.q = e.target.value; paintNavList(); }
+    if (e.target.id === "uq"){ ui.uq = e.target.value; ui.more.un = 150; paintNavList(); }
+  };
+  $("#tools").onclick = async e => {
+    const a = e.target.closest("[data-act]");
+    if (a){
+      const files = [...ui.pick];
+      try {
+        if (a.dataset.act === "batchclear"){ ui.pick = new Set(); return paintNav(); }
+        if (a.dataset.act === "batchexclude") await post(`/cases/${cur}/override-many`, {files, action:"exclude"});
+        else {
+          const v = ($("#tools input.mv") || {}).value?.trim();
+          if (!v || !data.leaves.some(l => l.id === v)) return say(t("move_ph") + "?");
+          await post(`/cases/${cur}/override-many`, {files, action:"assign", exhibit_id:v, role:"original"});
+        }
+        ui.pick = new Set(); if (files.includes(ui.selUn)) ui.selUn = null; say(t("batch_done", {n:files.length})); await refresh();
+      } catch(x){ say(x.message); }
+      return;
+    }
+    const b = e.target.closest("[data-f]"); if (!b) return; ui.filter = b.dataset.f; paintTop(); paintNav(); };
+  $("#navlist").onclick = e => {
+    const pk = e.target.closest("input.upick"), gc = e.target.closest("input.ugc"), ug = e.target.closest("[data-ug]");
+    if (pk){ pk.checked ? ui.pick.add(pk.dataset.file) : ui.pick.delete(pk.dataset.file); return paintNav(); }
+    if (gc){ unplacedList().un.filter(x => dirOf(x.file) === gc.dataset.dir).forEach(x => gc.checked ? ui.pick.add(x.file) : ui.pick.delete(x.file)); return paintNav(); }
+    if (ug){ const k = ug.dataset.ug; ui.ushut.has(k) ? ui.ushut.delete(k) : ui.ushut.add(k); return paintNav(); }
+    const sec = e.target.closest("[data-sec]"), ex = e.target.closest("[data-ex]"), un = e.target.closest("[data-un]"), g = e.target.closest("[data-code]"), fd = e.target.closest("[data-fex]");
+    if (e.target.id === "more-un"){ ui.more.un += 200; return paintNav(); }
+    const mc = e.target.closest("[data-morechk]"); if (mc){ ui.more.chk[mc.dataset.morechk] = (ui.more.chk[mc.dataset.morechk] || 25) + 100; return paintNav(); }
+    if (sec){ const id = sec.dataset.sec; if (e.target.closest(".car") || ui.sel === id){ ui.shut.has(id) ? ui.shut.delete(id) : ui.shut.add(id); } select(id); return; }
+    if (ex) return select(ex.dataset.ex);
+    if (un){ ui.selUn = un.dataset.un; ui.file = null; ui.page = 1; ui.m = "detail"; w.setAttribute("data-m", "detail"); w.classList.add("showview"); paintNav(); paintDetail(); paintView(); return; }
+    if (g){ const sib = g.parentElement.querySelectorAll(".find"); sib.forEach(s => s.style.display = s.style.display === "none" ? "" : "none"); return; }
+    if (fd){
+      const id = fd.dataset.fex, file = fd.dataset.ffile;
+      if (id && exById(id)){ ui.tab = "ex"; ui.filter = "all"; ui.q = ""; select(id); if (file) pickFile(file); }
+      else if (file && data.unplaced.concat(data.excluded).some(u => u.file === file)){ ui.selUn = file; ui.tab = "un"; paintTop(); paintNav(); paintDetail(); paintView(); }
+    }
+  };
+  $("#detail").onclick = async e => {
+    const a = e.target.closest("[data-act]"), card = e.target.closest(".fcard"), row = e.target.closest("[data-ex]");
+    if (e.target.id === "go-un"){ e.preventDefault(); ui.tab = "un"; ui.selUn = (data.unplaced[0] || {}).file || null; paintTop(); paintNav(); paintDetail(); paintView(); return; }
+    if (a){
+      e.stopPropagation(); const f = a.dataset.file, act_ = a.dataset.act;
+      try {
+        if (act_ === "confirm") await act(f, "confirm");
+        else if (act_ === "exclude") await act(f, "exclude");
+        else if (act_ === "reset") await act(f, "reset");
+        else if (act_ === "assign") await act(f, "assign", a.dataset.ex, "original");
+        else if (act_ === "up" || act_ === "down") await moveFile(f, act_ === "up" ? -1 : 1);
+        else if (act_ === "move"){
+          const v = ($("#detail").querySelector(`input.mv[data-file="${CSS.escape(f)}"]`) || {}).value?.trim();
+          if (!v || !data.leaves.some(l => l.id === v)) return say(t("move_ph") + "?");
+          await act(f, "assign", v, "original");
+        } else if (act_ === "confirmall"){
+          const ex = exById(ui.sel); for (const x of ex.files.filter(x => x.confidence !== "high")) await post(`/cases/${cur}/override`, {file:x.file, action:"confirm"}); await refresh();
+        }
+      } catch(x){ say(x.message); }
+      return;
+    }
+    if (e.target.closest(".place")) return;           // typing or choosing in the field must not redraw the panel
+    if (row && !card) return select(row.dataset.ex);
+    if (card) pickFile(card.dataset.file);
+  };
+  bindDrag();
+  $("#vhead").onclick = e => {
+    if (e.target.id === "pg-prev"){ ui.page--; paintView(); }
+    if (e.target.id === "pg-next"){ ui.page++; paintView(); }
+    if (e.target.id === "vclose") w.classList.remove("showview");
+  };
+  $("#mtabs").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; ui.m = b.dataset.m; w.setAttribute("data-m", ui.m); paintTop(); };
+  $("#kpis").onclick = e => {
+    const b = e.target.closest("[data-f]"); if (!b) return; const f = b.dataset.f;
+    if (f === "__un"){ ui.tab = "un"; ui.selUn = ui.selUn || (data.unplaced[0] || {}).file || null; }
+    else if (f === "__chk"){ ui.tab = "chk"; ui.selUn = null; }
+    else { ui.tab = "ex"; ui.filter = f; }
+    paintTop(); paintNav(); paintDetail(); paintView();
+  };
+}
+function paintNavList(){ const i = document.activeElement?.id, p = document.activeElement?.selectionStart; paintNav(); const el = i && document.getElementById(i); if (el){ el.focus(); try { el.setSelectionRange(p, p); } catch(x){} } }
+
+document.addEventListener("keydown", e => {
+  if (helpOpen()){ if (e.key === "Escape") closeHelp(); return; }       // nothing behind the help window reacts
+  if (!data || view !== "cases" || !$("#navlist") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase(), typing = tag === "input" || tag === "select" || tag === "textarea";
+  if (e.key === "/" && !typing){ e.preventDefault(); ($("#q") || $("#uq"))?.focus(); return; }
+  if (typing){ if (e.key === "Escape") e.target.blur(); return; }
+  const down = e.key === "j" || e.key === "ArrowDown", up = e.key === "k" || e.key === "ArrowUp";
+  if ((down || up) && ui.tab === "ex"){
+    e.preventDefault(); const rows = visibleExhibits().filter(isLeaf), i = rows.findIndex(r => r.id === ui.sel), n = rows[Math.min(rows.length - 1, Math.max(0, i + (down ? 1 : -1)))];
+    if (n) select(n.id);
+  } else if ((down || up) && ui.tab === "un"){
+    e.preventDefault(); const l = unplacedList().un.map(x => x.file), i = l.indexOf(ui.selUn), n = l[Math.min(l.length - 1, Math.max(0, i + (down ? 1 : -1)))];
+    if (n){ ui.selUn = n; ui.page = 1; paintNav(); paintDetail(); paintView(); scrollSel(); }
+  } else if ((e.key === "c" || e.key === "C") && ui.tab === "ex" && ui.sel && data.case.can_work){
+    const ex = exById(ui.sel); if (!ex) return;
+    Promise.all(ex.files.filter(x => x.confidence !== "high").map(x => post(`/cases/${cur}/override`, {file:x.file, action:"confirm"}))).then(() => refresh()).catch(x => say(x.message));
+  } else if (e.key === "ArrowRight" && $("#pg-next") && !$("#pg-next").disabled){ ui.page++; paintView(); }
+  else if (e.key === "ArrowLeft" && $("#pg-prev") && !$("#pg-prev").disabled){ ui.page--; paintView(); }
+});
+
+function bind(){
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on("#b-list", () => $("#f-list").click());
+  on("#b-list2", () => $("#f-list").click());
+  on("#b-dir", () => $("#f-dir").click());
+  on("#b-files", () => $("#f-files").click());
+  on("#b-build", build);
+  on("#b-approve", async () => { if (!confirm(t("approve_confirm"))) return; try { await post(`/cases/${cur}/approve`); say(t("approved_ok")); await refresh(); } catch(x){ say(x.message); } });
+  on("#b-unapprove", async () => { try { await api(`/cases/${cur}/approve`, {method:"DELETE"}); say(t("approval_withdrawn")); await refresh(); } catch(x){ say(x.message); } });
+  on("#b-access", openAccess);
+  on("#b-del", async () => { if (confirm(t("del_confirm"))){ await api(`/cases/${cur}`, {method:"DELETE"}); cur = null; data = null; await loadCases(); $("#main").innerHTML = `<div class="empty">${t("case_deleted")}</div>`; } });
+  if (window._built && window._built.case === cur) showDl(window._built);
+}
+async function build(){
+  const b = $("#b-build"); b.disabled = true; say(t("building"), 0);
+  window._searchable = !!$("#b-search")?.checked;
+  window._maxmb = $("#b-max")?.value || "";
+  const mine = cur;
+  const fmt = sec => sec < 60 ? Math.max(5, Math.round(sec / 5) * 5) + (lang === "ru" ? " с" : " s") : Math.ceil(sec / 60) + (lang === "ru" ? " мин" : " min");
+  let seen = false, lost = 0, over = false;
+  const poll = setInterval(async () => {
+    try {
+      const p = await api(`/cases/${mine}/build-progress`);
+      if (p.running) { seen = true; lost = 0; say(p.eta == null ? t("build_pct0", {p:p.percent}) : t("build_pct", {p:p.percent, m:fmt(p.eta)}), 0); }
+      else if (seen && ++lost >= 3) over = true;                 // it was running and is gone, yet no answer came
+    } catch(e){ if (++lost >= 3) over = true; }                    // the server does not answer
+    if (over) { clearInterval(poll); say(t("build_lost"), 0); b.disabled = false; }
+  }, 1500);
+  try { const r = await post(`/cases/${cur}/build?searchable=${window._searchable ? 1 : 0}&max_mb=${encodeURIComponent(window._maxmb || 0)}`); r.case = cur; window._built = r; say(r.draft ? t("draft_built") : t("final_built")); showDl(r); }
+  catch(e){ say(e.message); }
+  clearInterval(poll);
+  b.disabled = false;
+}
+function showDl(r){
+  const d = $("#dl"); if (!d || !data.case.can_download) return;
+  const parts = r.parts && r.parts.length ? r.parts : [{file:r.file, first_page:1, last_page:r.pages, size:r.size}];
+  const many = parts.length > 1;
+  d.innerHTML = `<span class="pill ${r.draft ? "bad" : "ok"}">${r.draft ? t("draft_w") : t("final")}</span>
+    ${parts.map((p, i) => `<a class="btn primary" href="/api/cases/${cur}/package?part=${i + 1}">${many ? esc(t("part_n", {n:i + 1, a:p.first_page, b:p.last_page, s:(p.size/1048576).toFixed(1)})) : t("download_pdf", {p:r.pages, s:(r.size/1048576).toFixed(1)})}</a>`).join(" ")}
+    <a class="btn" href="/api/cases/${cur}/exhibit-list">${t("exhibit_list_docx")}</a>
+    <a class="btn" href="/api/cases/${cur}/report?lang=${lang}" target="_blank">${t("qc_report")}</a>
+    ${(r.oversized || []).length ? `<div class="note" style="margin-top:8px">${esc(t("oversized_w", {x:r.oversized.join(", ")}))}</div>` : ""}
+    ${(r.numbering_errors || []).length ? `<div class="note" style="margin-top:8px">${esc(t("numbering_w", {x:r.numbering_errors.slice(0, 3).join("; ")}))}</div>` : ""}`;
+}
+
+/* ---------- sign-in ---------- */
+function showLogin(msg){
+  $("#userbox").innerHTML = ""; $("#nav").innerHTML = ""; $("#cases").innerHTML = ""; $("#newcase").style.display = "none"; $("#caseslabel").style.display = "none";
+  $("#main").innerHTML = `<div style="margin:auto;width:100%;max-width:400px;padding:24px"><div class="card"><h2 style="font-size:17px">${t("sign_in")}</h2><div class="row">
+    <div style="display:grid;gap:10px"><input id="l-email" type="text" placeholder="${esc(t("email"))}" autocomplete="username">
+    <input id="l-pw" type="password" placeholder="${esc(t("password"))}" autocomplete="current-password">
+    <button id="l-go" class="b primary" style="justify-content:center">${t("sign_in")}</button><div id="l-err" class="sm" style="color:var(--bad)">${esc(msg||"")}</div>
+    <div id="l-setup" class="sm muted"></div></div></div></div></div>`;
+  $("#l-go").onclick = async () => {
+    try { await post("/login", {email:$("#l-email").value, password:$("#l-pw").value}); await start(); }
+    catch(e){ $("#l-err").textContent = e.message; }
+  };
+  $("#l-pw").onkeydown = e => { if (e.key === "Enter") $("#l-go").click(); };
+  api("/me").then(m => {
+    if (m.setup_needed) $("#l-setup").innerHTML = t("no_users") + "<br><code>python -m exhibit_builder.web.app create-admin you@firm.com</code>";
+    if (m.google){
+      const box = $("#l-go").parentElement;
+      box.insertAdjacentHTML("afterbegin", `<a class="btn" id="l-google" href="/api/auth/google/start" style="justify-content:center">${t("google_btn")}</a><div class="sm muted" style="text-align:center">${t("or_pw")}</div>`);
+    }
+  });
+}
+function drawChrome(){
+  $("#caseslabel").style.display = "";
+  $("#userbox").innerHTML = `<div style="padding:2px 8px"><b>${esc(me.name)}</b><div class="sm" style="color:var(--side-mute)">${me.roles.map(r => esc(roleName(r))).join(", ")}</div>
+    <div class="sm" style="margin-top:4px"><a href="#" id="u-pw">${t("change_pw")}</a> · <a href="#" id="u-out">${t("sign_out")}</a></div></div>`;
+  $("#u-out").onclick = async e => { e.preventDefault(); await post("/logout"); me = null; cur = null; data = null; showLogin(); };
+  $("#u-pw").onclick = async e => { e.preventDefault();
+    const c = prompt(t("cur_pw")); if (c === null) return; const n = prompt(t("new_pw")); if (n === null) return;
+    try { await post("/me/password", {current:c, new:n}); say(t("pw_changed")); } catch(x){ say(x.message); } };
+  const tabs = [["cases", t("cases")]]; if (me.perms.includes("user.manage")) tabs.push(["users", t("users")]); if (me.perms.includes("audit.view")) tabs.push(["audit", t("audit")]);
+  $("#nav").innerHTML = tabs.map(x => `<button class="${view === x[0] ? "on" : ""}" data-v="${x[0]}">${x[1]}</button>`).join("");
+  document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { view = b.dataset.v; drawChrome(); route(); });
+  $("#newcase").style.display = me.perms.includes("case.create") && view === "cases" ? "flex" : "none";
+  $("#cases").style.display = view === "cases" ? "flex" : "none"; $("#caseslabel").style.display = view === "cases" ? "" : "none";
+}
+function route(){
+  if (view === "users") return showUsers();
+  if (view === "audit") return showAudit();
+  if (cur) refresh(true); else $("#main").innerHTML = `<div class="empty">${t("choose_case")}</div>`;
+}
+async function start(){
+  const m = await api("/me"); me = m.user; if (!me) return showLogin();
+  window._roles = m.roles; view = "cases"; drawChrome(); await loadCases(); route();
+}
+
+/* ---------- case access ---------- */
+async function openAccess(){
+  const a = await api(`/cases/${cur}/access`);
+  const dir = a.can_assign ? await api("/directory") : [];
+  $("#access").innerHTML = `<div class="card" style="margin-top:12px"><h2>${t("who_sees")}</h2><div class="row">
+    ${a.can_restrict ? `<label><input type="checkbox" id="ac-r" ${a.restricted ? "checked" : ""}> ${t("restricted_cb")}</label>` : `<div class="muted sm">${a.restricted ? t("restricted_on") : t("restricted_off")}</div>`}
+    ${a.can_assign ? `<div style="margin-top:8px">${dir.map(u => `<label style="display:block"><input type="checkbox" class="ac-u" value="${u.id}" ${a.assigned.includes(u.id) ? "checked" : ""}> ${esc(u.name)} <span class="muted sm">${u.roles.map(r => esc(roleName(r))).join(", ")}</span></label>`).join("")}</div>` : ""}
+    <div class="bar" style="margin-top:10px"><button id="ac-save" class="b primary sm">${t("save")}</button><button id="ac-x" class="b sm">${t("close")}</button></div></div></div>`;
+  $("#ac-x").onclick = () => $("#access").innerHTML = "";
+  $("#ac-save").onclick = async () => {
+    const body = {}; if (a.can_restrict) body.restricted = $("#ac-r").checked;
+    if (a.can_assign) body.assigned = [...document.querySelectorAll(".ac-u:checked")].map(c => +c.value);
+    try { await post(`/cases/${cur}/access`, body); say(t("saved")); $("#access").innerHTML = ""; await loadCases(); await refresh(); } catch(e){ say(e.message); }
+  };
+}
+
+/* ---------- users ---------- */
+async function showUsers(){
+  const list = await api("/users"), R = ["admin","lawyer","case_director","case_manager","translator"];
+  $("#main").innerHTML = `<div class="page"><h1 style="font-size:19px;margin:0 0 14px">${t("users")}</h1><div class="card"><h2>${t("add_person")}</h2><div class="row" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:start">
+     <input id="n-email" type="text" placeholder="${esc(t("email"))}"><input id="n-name" type="text" placeholder="${esc(t("full_name"))}">
+     <input id="n-pw" type="text" placeholder="${esc(t("init_pw"))}">
+     <div>${R.map(r => `<label style="display:block"><input type="checkbox" class="n-role" value="${r}"> ${esc(roleName(r))}</label>`).join("")}</div>
+     <button id="n-add" class="b primary" style="justify-content:center">${t("add")}</button></div></div>
+   <div class="card">${list.map(u => `<div class="row"><b>${esc(u.name)}</b> <span class="muted">${esc(u.email)}</span> ${u.active ? "" : `<span class="pill bad">${t("inactive")}</span>`}
+     <div class="bar" style="margin-top:8px">${R.map(r => `<label><input type="checkbox" class="u-role" data-id="${u.id}" value="${r}" ${u.roles.includes(r) ? "checked" : ""}> ${esc(roleName(r))}</label>`).join("")}
+     <span class="grow"></span><button class="b sm u-act" data-id="${u.id}" data-active="${u.active}">${u.active ? t("deactivate") : t("activate")}</button>
+     <button class="b sm u-pw" data-id="${u.id}">${t("reset_pw")}</button></div></div>`).join("")}</div></div>`;
+  const patch = async (id, body) => { try { await api(`/users/${id}`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}); } catch(e){ say(e.message); } showUsers(); };
+  $("#n-add").onclick = async () => { try { await post("/users", {email:$("#n-email").value, name:$("#n-name").value, password:$("#n-pw").value, roles:[...document.querySelectorAll(".n-role:checked")].map(c => c.value)}); showUsers(); } catch(e){ say(e.message); } };
+  document.querySelectorAll(".u-role").forEach(c => c.onchange = () => patch(c.dataset.id, {roles:[...document.querySelectorAll(`.u-role[data-id="${c.dataset.id}"]:checked`)].map(x => x.value)}));
+  document.querySelectorAll(".u-act").forEach(b => b.onclick = () => patch(b.dataset.id, {active: b.dataset.active !== "true"}));
+  document.querySelectorAll(".u-pw").forEach(b => b.onclick = () => { const p = prompt(t("reset_pw_for")); if (p) patch(b.dataset.id, {password:p}); });
+}
+
+/* ---------- audit log ---------- */
+async function showAudit(){
+  const cases = await api("/cases"), sel = window._auditCase || "";
+  const rows = await api("/audit?limit=300" + (sel ? "&case_id=" + sel : ""));
+  $("#main").innerHTML = `<div class="page"><h1 style="font-size:19px;margin:0 0 12px">${t("audit")}</h1><div class="bar"><select id="a-case"><option value="">${t("all_cases")}</option>${cases.map(c => `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+    <button id="a-ver" class="b sm">${t("verify")}</button><a class="btn sm" href="/api/audit/export.csv${sel ? "?case_id=" + sel : ""}">${t("export_csv")}</a><span id="a-res" class="sm"></span></div>
+    <div class="muted sm" style="margin:8px 0">${t("audit_note")}</div>
+    <div class="card">${rows.map(r => `<div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:baseline"><span class="muted sm" style="min-width:150px">${T(r.ts)}</span><b style="min-width:140px">${esc(r.action)}</b><span>${esc(r.user_email)}</span>
+      <span class="muted">${esc(r.target)}</span><span class="faint sm">${esc(Object.keys(r.detail).length ? JSON.stringify(r.detail) : "")}</span></div>`).join("") || `<div class="empty">${t("no_entries")}</div>`}</div></div>`;
+  $("#a-case").onchange = e => { window._auditCase = e.target.value; showAudit(); };
+  $("#a-ver").onclick = async () => { const v = await api("/audit/verify"); $("#a-res").innerHTML = v.ok ? `<span class="pill ok">${t("chain_ok", {n:v.rows})}</span>` : `<span class="pill bad">${t("chain_bad", {n:v.broken_at})}</span>`; };
+}
+paintStatic();
+(() => {                       // the answer of the sign-in with Google: an error comes back in the address
+  let msg = "";
+  try { const e = new URLSearchParams(location.search).get("login_error"); if (e){ msg = t(e === "not_registered" ? "err_not_registered" : "err_google"); history.replaceState(null, "", "/"); } } catch(x){}
+  start().catch(e => showLogin(msg || e.message)).then(() => { if (msg && !me) showLogin(msg); });
+})();
+</script>
+</body>
+</html>

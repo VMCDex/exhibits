@@ -1,0 +1,23 @@
+# Данные клиентов и база: НИКОГДА не коммитить
+data/
+*.db
+*.sqlite*
+*.pkl
+google.json
+.env
+.env.*
+*.pem
+*.key
+
+# Окружение и модели (скачиваются заново)
+.venv/
+models/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Результаты сборки и архивы
+*.zip
+out/
+.security-audit/
