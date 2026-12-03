@@ -4,6 +4,14 @@ A local web application that assembles **exhibit packages for U.S. immigration p
 
 Paralegals usually spend days renaming, translating, ordering and stamping hundreds of files by hand. Exhibit Builder takes the firm's Exhibit List and a folder (or ZIP) of client documents, matches every file to its exhibit, flags what is missing or suspicious, and produces a court-ready PDF package with a table of contents, dividers, stamps and bookmarks.
 
+![Case view: exhibits, matched documents with confidence and reasons, document preview](docs/screenshots/case.png)
+
+![Checks: missing documents, translations without certificates, duplicates, other people's IDs](docs/screenshots/checks.png)
+
+![Assembled package: table of contents, exhibit divider, stamped page](docs/screenshots/package.png)
+
+*Screenshots use the fictional demo case in `tests/data/ivanova` (all names and documents are made up).*
+
 ## Features
 
 **Document intake**
