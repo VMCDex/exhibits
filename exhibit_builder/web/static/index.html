@@ -356,6 +356,8 @@ const MSG_RU = [
  [/^translation without a recognisable original$/, () => "перевод, для которого не найден оригинал"],
  [/^certificate is not linked to any translation$/, () => "сертификат не привязан ни к одному переводу"],
  [/^excluded by a person$/, () => "убран из пакета человеком"],
+ [/^(.*) was not placed: (looks like a previously filed petition package.*)$/, m => `${m[1]} не размещён: ${tr(m[2])}`],
+ [/^looks like a previously filed petition package \((\d+) pages; (.*)\); add it by hand only if an exhibit really is the whole earlier filing$/, m => `похоже на ранее поданный пакет петиции (${m[1]} стр.; признаки: ${m[2].replace("USCIS forms","формы USCIS").replace("a table of contents","оглавление").replace("exhibit dividers","разделители exhibit").replace("the file name","имя файла")}); добавляйте вручную, только если exhibit — это вся прошлая подача`],
  [/^identical to (.*)$/, m => `идентичен «${m[1]}»`],
  [/^ID document of (.*), not a participant of this case$/, m => `документ другого человека (${m[1]}), не участника этого дела`],
  [/^manual placement refers to an unknown exhibit$/, () => "ручное размещение указывает на несуществующий exhibit"],
@@ -371,7 +373,7 @@ function tr(msg){
   return msg;
 }
 const CODE_RU = {MISSING_DOCUMENT:"нет документа", TRANSLATION_MISSING:"нет перевода", CERTIFICATE_MISSING:"нет сертификата переводчика", LOW_CONFIDENCE:"нужно подтвердить", UNMATCHED_FILE:"файл не размещён",
-  DUPLICATE_FILE:"дубликаты файлов", FOREIGN_NAME:"документ другого человека", UNSUPPORTED_FORMAT:"формат не поддерживается", MANUAL_EXCLUDED:"убрано вручную", NEEDS_OCR:"не распознан скан",
+  DUPLICATE_FILE:"дубликаты файлов", FOREIGN_NAME:"документ другого человека", UNSUPPORTED_FORMAT:"формат не поддерживается", MANUAL_EXCLUDED:"убрано вручную", PRIOR_PACKAGE:"прошлый поданный пакет", NEEDS_OCR:"не распознан скан",
   OCR_USED:"текст распознан автоматически", CONVERTED:"файл преобразован", PREVIOUSLY_SUBMITTED:"подавался ранее", DUPLICATE_EXHIBIT_ID:"повтор номера в списке", LIST_NUMBERING:"нумерация списка", AI_STEP:"шаг с ИИ"};
 const codeName = c => lang === "ru" ? (CODE_RU[c] || c.replace(/_/g, " ").toLowerCase()) : c.replace(/_/g, " ").toLowerCase();
 

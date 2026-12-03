@@ -26,7 +26,7 @@ CODE_RU = {"MISSING_DOCUMENT": "нет документа", "TRANSLATION_MISSING
            "CERTIFICATE_MISSING": "нет сертификата переводчика", "LOW_CONFIDENCE": "нужно подтвердить",
            "UNMATCHED_FILE": "файл не размещён", "DUPLICATE_FILE": "дубликаты файлов",
            "FOREIGN_NAME": "документ другого человека", "UNSUPPORTED_FORMAT": "формат не поддерживается",
-           "MANUAL_EXCLUDED": "убрано вручную", "NEEDS_OCR": "не распознан скан",
+           "MANUAL_EXCLUDED": "убрано вручную", "PRIOR_PACKAGE": "прошлый поданный пакет", "NEEDS_OCR": "не распознан скан",
            "OCR_USED": "текст распознан автоматически", "CONVERTED": "файл преобразован",
            "PREVIOUSLY_SUBMITTED": "подавался ранее", "DUPLICATE_EXHIBIT_ID": "повтор номера в списке",
            "LIST_NUMBERING": "нумерация списка", "AI_STEP": "шаг с ИИ"}
@@ -73,6 +73,9 @@ _RU = [
     (r"^translation without a recognisable original$", lambda m: "перевод, для которого не найден оригинал"),
     (r"^certificate is not linked to any translation$", lambda m: "сертификат не привязан ни к одному переводу"),
     (r"^excluded by a person$", lambda m: "убран из пакета человеком"),
+    (r"^(.*) was not placed: (looks like a previously filed petition package.*)$", lambda m: "%s не размещён: %s" % (m[1], ru(m[2]))),
+    (r"^looks like a previously filed petition package \((\d+) pages; (.*)\); add it by hand only if an exhibit really is the whole earlier filing$",
+     lambda m: "похоже на ранее поданный пакет петиции (%s стр.; признаки: %s); добавляйте вручную, только если exhibit — это вся прошлая подача" % (m[1], m[2].replace("USCIS forms", "формы USCIS").replace("a table of contents", "оглавление").replace("exhibit dividers", "разделители exhibit").replace("the file name", "имя файла"))),
     (r"^identical to (.*)$", lambda m: "идентичен «%s»" % m[1]),
     (r"^ID document of (.*), not a participant of this case$", lambda m: "документ другого человека (%s), не участника этого дела" % m[1]),
     (r"^manual placement refers to an unknown exhibit$", lambda m: "ручное размещение указывает на несуществующий exhibit"),

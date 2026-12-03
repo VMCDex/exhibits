@@ -129,3 +129,44 @@ def test_checklist_marks_every_planted_error_class():
     assert state["c_numbers"] is True and state["c_size"] is None and state["c_approved"] is True
     build.oversized = ["Exhibit 9"]
     assert {k: o for o, k, _ in checklist([], MatchResult(), build, False, 1000)}["c_size"] is False
+
+
+def _bundle(path, pages, first_page_text):
+    doc = fitz.open()
+    for i in range(pages):
+        doc.new_page().insert_text((72, 72), first_page_text if i == 0 else "Page %d of %d" % (i + 1, pages))
+    doc.save(path)
+
+
+def _mk_long(tmp_path):
+    f = tmp_path / "long"
+    f.mkdir()
+    _bundle(f / "annual_report.pdf", 200, "Annual report of the company, employer compensation")
+    return f
+
+
+def test_an_earlier_filed_petition_package_is_not_dropped_into_an_exhibit(tmp_path):
+    """A 1215-page earlier filing mentions every exhibit; it must not land whole in one of them."""
+    from exhibit_builder.matcher import match
+    from exhibit_builder.qc import run_qc
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    (tmp_path / "list.txt").write_text("EXHIBIT LIST - Doe, Jane - EB-1A\n\n"
+                                       "Exhibit 1 Employer letter confirming compensation\n")
+    _bundle(folder / "OLD_EB1_filing.pdf", 200,
+            "Form I-140 Department of Homeland Security\nEmployer letter confirming compensation Jane Doe")
+    _bundle(folder / "employer_letter.pdf", 2, "Employer letter confirming compensation for Jane Doe")
+    exlist = parse_file(tmp_path / "list.txt")
+    docs = index_folder(folder)
+    res = match(exlist, docs)
+    placed = {a.doc.name for a in res.assignments}
+    assert "OLD_EB1_filing.pdf" not in placed and "employer_letter.pdf" in placed
+    excluded = {x.doc.name: x for x in res.excluded}
+    assert excluded["OLD_EB1_filing.pdf"].code == "PRIOR_PACKAGE"
+    from exhibit_builder.matcher import prior_package
+    long_doc = [d for d in index_folder(_mk_long(tmp_path)) if d.name == "annual_report.pdf"][0]
+    assert prior_package(long_doc) is None              # a long document without package signs stays normal
+    msgs = [f.message for f in run_qc(exlist, docs, res) if f.code == "PRIOR_PACKAGE"]
+    assert msgs and "previously filed petition package (200 pages" in msgs[0]
+    from exhibit_builder.report import ru
+    assert "ранее поданный пакет петиции (200 стр." in ru(msgs[0])

@@ -180,6 +180,34 @@ def _copy_like(name: str) -> bool:
     return any(w in n for w in ("copy", "copy)", "(1)", "(2)", "- copy", "_copy", "дубль", "копия"))
 
 
+PACKAGE_MIN_PAGES = 150
+_USCIS_RE = re.compile(r"\bForm I-\d{3}\b|Citizenship and Immigration Services|Department of Homeland Security")
+_TOC_RE = re.compile(r"(?i)\btable of contents\b|\bexhibit list\b|\bindex of exhibits\b|\blist of exhibits\b")
+_DIVIDER_RE = re.compile(r"(?im)^\s*EXHIBIT\s+[A-Z0-9][\w.-]*\s*$")
+_PACKAGE_NAME_RE = re.compile(r"(?i)petition|package|filing|filed|i-?140|i-?129|i-?485|(?<![a-z])rfe(?![a-z])|переподач|петици|пакет")
+
+
+def prior_package(d: DocInfo) -> Optional[str]:
+    """A whole petition package filed earlier (often by another firm): hundreds of pages with USCIS forms,
+    a table of contents or exhibit dividers. Its text mentions every exhibit, so word matching would drop
+    the entire package into one exhibit. Returns the reason, or None for an ordinary document."""
+    if d.pages < PACKAGE_MIN_PAGES:
+        return None
+    signs = []
+    if _USCIS_RE.search(d.text):
+        signs.append("USCIS forms")
+    if _TOC_RE.search(d.text):
+        signs.append("a table of contents")
+    if len(_DIVIDER_RE.findall(d.text)) >= 2:
+        signs.append("exhibit dividers")
+    if _PACKAGE_NAME_RE.search(d.name):
+        signs.append("the file name")
+    if not signs:
+        return None
+    return "looks like a previously filed petition package (%d pages; %s); add it by hand only if an exhibit " \
+           "really is the whole earlier filing" % (d.pages, ", ".join(signs))
+
+
 def match(exlist: ExhibitList, docs: List[DocInfo], extra_surnames=()) -> MatchResult:
     res = MatchResult()
     surnames = {s.lower() for s in extra_surnames}
@@ -215,7 +243,13 @@ def match(exlist: ExhibitList, docs: List[DocInfo], extra_surnames=()) -> MatchR
                 "ID document of %s, not a participant of this case" % d.surname_field))
         else:
             people_ok.append(d)
-    active = people_ok
+    active = []
+    for d in people_ok:
+        why = prior_package(d)
+        if why:
+            res.excluded.append(Excluded(d, "PRIOR_PACKAGE", why))
+        else:
+            active.append(d)
 
     leaves = exlist.leaves()
     weights = _weights(leaves)

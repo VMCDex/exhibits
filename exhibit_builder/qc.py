@@ -67,6 +67,7 @@ def run_qc(exlist: ExhibitList, docs: List[DocInfo], res: MatchResult) -> List[F
             "FOREIGN_NAME": "%s was excluded: %s",
             "UNSUPPORTED_FORMAT": "%s cannot be processed: %s",
             "MANUAL_EXCLUDED": "%s was left out of the package: %s",
+            "PRIOR_PACKAGE": "%s was not placed: %s",
         }[ex.code] % (ex.doc.rel, ex.reason)
         if ex.code == "MANUAL_EXCLUDED":
             sev = INFO
